@@ -50,6 +50,19 @@ public final class TemporaryFooting {
         static final Attempt ADVENTURE_RESTRICTED = new Attempt(null, Failure.ADVENTURE_RESTRICTED);
     }
 
+    private static final class FootingContext extends BlockPlaceContext {
+        FootingContext(ServerPlayer player, ItemStack item, BlockPos pos) {
+            super(player, InteractionHand.OFF_HAND, item,
+                    new BlockHitResult(new Vec3(player.getX(), pos.getY() + 1, player.getZ()), Direction.UP, pos, false));
+        }
+
+        @Override
+        public BlockPos getClickedPos() {
+            // Replace the block underfoot even when normal placement would target the block above it.
+            return getHitResult().getBlockPos();
+        }
+    }
+
     static Attempt place(ServerPlayer player, BlockPos operatedBlock) {
         ItemStack offhand = player.getOffhandItem();
         if (offhand.isEmpty() || !(offhand.getItem() instanceof BlockItem blockItem)) {
@@ -81,14 +94,7 @@ public final class TemporaryFooting {
         }
 
         ItemStack item = offhand.copyWithCount(1);
-        BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.OFF_HAND, item,
-                new BlockHitResult(new Vec3(player.getX(), pos.getY() + 1, player.getZ()), Direction.UP, pos, false)) {
-            @Override
-            public BlockPos getClickedPos() {
-                return pos;
-            }
-        };
-        BlockState candidate = block.getStateForPlacement(context);
+        BlockState candidate = block.getStateForPlacement(new FootingContext(player, item, pos));
         if (candidate == null) {
             return Attempt.SKIPPED;
         }
