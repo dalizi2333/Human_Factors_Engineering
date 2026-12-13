@@ -1,0 +1,42 @@
+name: HFE CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hfe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Run tests and check both distributions
+        run: |
+          # Use Gradle's public distribution host on the runner. Keep the pinned version and SHA-256.
+          sed -i -E 's|^distributionUrl=.*/(gradle-[^/]+-bin.zip)$|distributionUrl=https://services.gradle.org/distributions/\1|' gradle/wrapper/gradle-wrapper.properties
+          bash ./gradlew --no-daemon --stacktrace ciCheck
+      - name: Show failed GameTests
+        if: failure()
+        run: |
+          if test -f build/gameTest/logs/latest.log; then
+            tail -n 100 build/gameTest/logs/latest.log
+          fi

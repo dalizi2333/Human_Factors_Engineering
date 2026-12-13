@@ -1,0 +1,85 @@
+# 人因工程（Human Factors Engineering）默认配置
+# 单人游戏改实例的 config，联机改服务端的 config。已有配置请按需合并。
+# 命中任一排除项就保留原交互，跳过自动站位和本模组的 KubeJS 菜单限制。
+# 填写注册名，例如 "minecraft:furnace"。星号 * 匹配零个或多个字符。
+
+[machineApproach]
+
+# 方块 ID。默认排除机械动力及部分附属、占位方块和管线。
+# 如需额外排除熔炉，去掉数组内示例行开头的 #。
+excludedBlocks = [
+    # "minecraft:furnace",
+    "create*:*",
+    "mbd2:fake_machine",
+    "multiblocked*:*",
+    "immersiveengineering:*multiblock*",
+    "*:*_pipe",
+    "*:*_pipe_*",
+    "*:pipe",
+    "*:pipe_*",
+    "*:pipez_*",
+    "pipez:*",
+    "prettypipes:*",
+    "*:*cable",
+    "*:cable_duct",
+    "*:*conduit*",
+    "thermal_dynamics:*duct*",
+    "mekanism:*pressurized_tube",
+    "mekanism:*mechanical_pipe",
+    "mekanism:*logistical_transporter",
+    "mekanism:*thermodynamic_conductor",
+    "mekanism:*universal_cable"
+]
+
+# 方块实体类型 ID。同一类型可能被多个方块共用。
+# 把 ae2:cable_bus 加入本项或 excludedBlocks 会连同挂载的终端一起排除。
+excludedBlockEntities = [
+    "create*:*",
+    "mbd2:fake_machine",
+    "multiblocked*:*",
+    "immersiveengineering:*multiblock*",
+    "*:*_pipe",
+    "*:pipe",
+    "*:pipe_*",
+    "*:*cable",
+    "*:cable_duct",
+    "*:*conduit*"
+]
+
+# 只排除特定 AE2 终端时，填写终端部件的物品 ID，例如 ["ae2:terminal"]。
+excludedTerminals = []
+
+# 多方块主机、部件及占位方块的方块 ID。与 excludedBlocks 一并匹配。
+# 点击位置或菜单宿主任一命中即生效，沉浸工程还会检查可识别的主块。
+excludedMultiblocks = [
+    "mekanism:boiler_casing",
+    "mekanism:boiler_valve",
+    "mekanism:thermal_evaporation_block",
+    "mekanism:thermal_evaporation_valve",
+    "mekanism:superheating_element",
+    "mekanism:pressure_disperser",
+    "mekanism:supercharged_coil",
+    "mekanismgenerators:fission_fuel_assembly",
+    "mekanismgenerators:control_rod_assembly",
+    "mekanismgenerators:fusion_reactor_frame",
+    "mekanismgenerators:fusion_reactor_port",
+    "mekanismgenerators:laser_focus_matrix",
+    "mekanismgenerators:turbine_rotor",
+    "mekanismgenerators:rotational_complex",
+    "mekanismgenerators:electromagnetic_coil",
+    "mekanismgenerators:saturating_condenser",
+    "mekanismgenerators:superheating_element",
+    "immersiveengineering:bottling_machine",
+    "immersiveengineering:bucket_wheel",
+    "immersiveengineering:crusher",
+    "immersiveengineering:diesel_generator",
+    "immersiveengineering:excavator",
+    "immersiveengineering:lightning_rod",
+    "immersiveengineering:metal_press",
+    "immersiveengineering:sawmill",
+    "immersiveengineering:silo",
+    "immersiveengineering:tank"
+]
+
+# 默认站在双箱正前方，对准箱盖中缝。设为 true 只排除双箱，单箱仍按其他规则处理。
+excludeDoubleChests = false

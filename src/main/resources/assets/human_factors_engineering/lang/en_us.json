@@ -1,0 +1,5 @@
+{
+  "message.human_factors_engineering.unsupported_footing": "Footing must be a single block without a block entity",
+  "message.human_factors_engineering.missing_footing": "Prepare a footing block in your offhand",
+  "message.human_factors_engineering.adventure_footing": "Your offhand block cannot be placed here in Adventure Mode"
+}

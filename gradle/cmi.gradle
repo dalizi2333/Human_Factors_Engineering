@@ -1,0 +1,294 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+import java.util.regex.Matcher
+
+// Resolve the pack only for the CMI development instance.
+def packArchive = layout.projectDirectory.file('CMI-Beta-250-it.zip')
+def bundledDir = layout.projectDirectory.dir('.gradle/cmi-bundled')
+def runDir = layout.projectDirectory.dir('run/cmi')
+def packManifest = providers.provider {
+    if (!packArchive.asFile.isFile()) {
+        throw new GradleException('CMI development requires CMI-Beta-250-it.zip in the project root. See docs/CMI.md or run buildStandalone instead.')
+    }
+    new ZipFile(packArchive.asFile).withCloseable { zip ->
+        def manifest = zip.getInputStream(zip.getEntry('manifest.json')).withCloseable {
+            new JsonSlurper().parse(it)
+        }
+        if (manifest.minecraft.version != '1.20.1' ||
+                !manifest.minecraft.modLoaders.any { it.primary && it.id == 'forge-47.4.10' } ||
+                manifest.overrides != 'overrides') {
+            throw new GradleException('Unexpected CMI manifest. Expected Minecraft 1.20.1, Forge 47.4.10 and overrides/.')
+        }
+        manifest.files
+    }
+}
+
+def bundledDependencies = packManifest.map {
+    def bundledMods = []
+    new ZipFile(packArchive.asFile).withCloseable { zip ->
+        zip.entries().findAll {
+            !it.directory && it.name ==~ /overrides\/mods\/[^\/]+\.jar/
+        }.sort { it.name }.each { entry ->
+            def module = "cmiBundled${bundledMods.size() + 1}"
+            def revision = Long.toHexString(entry.crc)
+            def target = bundledDir.file("${module}-${revision}.jar").asFile
+            if (!target.isFile() || target.length() != entry.size) {
+                target.parentFile.mkdirs()
+                def temporary = File.createTempFile(module, '.jar', target.parentFile)
+                try {
+                    zip.getInputStream(entry).withCloseable { input ->
+                        temporary.withOutputStream { output -> input.transferTo(output) }
+                    }
+                    Files.move(temporary.toPath(), target.toPath(),
+                            StandardCopyOption.REPLACE_EXISTING)
+                } finally {
+                    temporary.delete()
+                }
+            }
+            bundledMods.add(dependencies.create("cmi.bundled:${module}:${revision}"))
+        }
+    }
+    bundledMods
+}
+
+// These manifest entries contain pack.mcmeta and assets, with no Forge mod.
+def resourcePackProjects = [1309363, 899330, 1166026, 410451] as Set
+sourceSets {
+    cmiTools
+    cmiDev {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output
+        resources.include 'human_factors_engineering.cmi.mixins.json'
+    }
+}
+
+def hotaiTargets = [327968, 556861, 927874, 1489521] as Set
+def devAdjustedMods = [421850, 1435106] as Set
+def serviceMods = [969060: 'hotai']
+configurations {
+    cmiDevAdjustedMods {
+        canBeConsumed = false
+        transitive = false
+    }
+    cmiHotaiTargets {
+        canBeConsumed = false
+        transitive = false
+    }
+    cmiServiceMods {
+        canBeConsumed = false
+        transitive = false
+    }
+    cmiResourcePacks {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+obfuscation.createRemappingConfiguration(configurations.cmiDevAdjustedMods)
+obfuscation.createRemappingConfiguration(configurations.cmiDevCompileOnly)
+obfuscation.createRemappingConfiguration(configurations.cmiDevImplementation)
+obfuscation.createRemappingConfiguration(configurations.cmiDevRuntimeOnly)
+
+// Forge discovers transformation services and locators in the mods folder.
+tasks.register('installCmiServiceMods', Copy) {
+    from(configurations.cmiServiceMods)
+    into runDir.dir('mods')
+}
+
+tasks.register('installCmiResourcePacks', Copy) {
+    from(configurations.cmiResourcePacks)
+    rename(/\.jar$/, '.zip')
+    into runDir.dir('resourcepacks')
+}
+
+tasks.register('prepareCmiOverrides', Copy) {
+    // Game saves and log files under the destination can be locked by Minecraft.
+    doNotTrackState('The game owns unrelated files in the instance directory.')
+    from(zipTree(packArchive)) {
+        include 'overrides/**'
+        exclude 'overrides/mods/**', 'overrides/hotai/**'
+        eachFile {
+            // Recipe parsing invokes CMI's Rhino adapters and Tinkers' mutable material cache.
+            if (path == 'overrides/kubejs/config/common.properties') {
+                filter { line -> line == 'allowAsyncStreams=true' ? 'allowAsyncStreams=false' : line }
+            } else if (path == 'overrides/kubejs/server_scripts/recipes/device/mekanism/MachinesAdvanced.js') {
+                // The recycler recipe refers to the Basalz component registered by CMI.
+                filter { line -> line.replace('cmi:basalt_general_component', 'cmi:basalz_general_component') }
+            }
+            path = path.substring('overrides/'.length())
+        }
+        includeEmptyDirs = false
+    }
+    from('src/cmiDev/resources') {
+        include 'assets/**'
+        into 'kubejs'
+    }
+    // Seed the editable CMI work-face script once. Pack authors can edit it in the live instance.
+    from('kubejs') {
+        into 'kubejs'
+        eachFile { entry ->
+            if (runDir.dir('kubejs').file(entry.relativeSourcePath.pathString).asFile.exists()) {
+                entry.exclude()
+            }
+        }
+    }
+    into runDir
+
+    doLast {
+        def tools = runDir.file('kubejs/startup_scripts/register/item/equipment/Tools.js').asFile
+        def original = tools.getText('UTF-8')
+        def adapter = /(?s)let properties = new Item[$]Properties\(\)\s+return new JavaAdapter\([$]KnifeItem,.*?properties\.rarity\("epic"\)\)/
+        def replacement = 'const SuperKnife = Java.loadClass("dev.goblincoders.humanfactors.cmi.CmiSuperKnife")' +
+                '\n\t\treturn new SuperKnife()'
+        def edited = original.replaceFirst(adapter, Matcher.quoteReplacement(replacement))
+        if (edited == original) {
+            throw new GradleException('Expected CMI super knife adapter in Tools.js.')
+        }
+        tools.setText(edited, 'UTF-8')
+    }
+}
+
+repositories {
+    flatDir {
+        dirs bundledDir
+        content { includeGroup 'cmi.bundled' }
+    }
+}
+
+// ImmediatelyFast bundles a multi-release library with Java 24 classes.
+configurations.named('installerToolsRuntime') {
+    resolutionStrategy.force('net.neoforged.installertools:installertools:4.0.17')
+}
+
+// Separate the modpack's runtime, development patches and tool inputs.
+def packDependencies = { String configurationName, Closure choose ->
+    configurations.named(configurationName) {
+        dependencies.addAllLater(packManifest.map { files ->
+            files.collect(choose).findAll().collect { project.dependencies.create("curse.maven:$it") }
+        })
+    }
+}
+def coordinate = { entry -> "cmi${entry.projectID}-${entry.projectID}:${entry.fileID}" }
+packDependencies('cmiResourcePacks') { entry ->
+    resourcePackProjects.contains(entry.projectID) ? "cmi-${entry.projectID}:${entry.fileID}" : null
+}
+packDependencies('cmiServiceMods') { entry ->
+    def service = serviceMods[entry.projectID]
+    service ? "${service}-${entry.projectID}:${entry.fileID}" : null
+}
+packDependencies('modCmiDevAdjustedMods') { entry ->
+    if (entry.projectID == 884276) return "crosshair-bobbing-884276:${entry.fileID}"
+    devAdjustedMods.contains(entry.projectID) ? coordinate(entry) : null
+}
+packDependencies('cmiHotaiTargets') { entry ->
+    hotaiTargets.contains(entry.projectID) ? coordinate(entry) : null
+}
+packDependencies('modCmiDevRuntimeOnly') { entry ->
+    def id = entry.projectID
+    if (resourcePackProjects.contains(id) || serviceMods.containsKey(id) ||
+            devAdjustedMods.contains(id) || id == 884276) return null
+    coordinate(entry)
+}
+packDependencies('modCmiDevCompileOnly') { entry ->
+    entry.projectID == 398521 ? coordinate(entry) : null
+}
+packDependencies('cmiToolsImplementation') { entry ->
+    entry.projectID == 969060 ? "hotai-969060:${entry.fileID}" : null
+}
+configurations.modCmiDevImplementation.dependencies.addAllLater(bundledDependencies)
+dependencies {
+    cmiToolsImplementation 'org.ow2.asm:asm-tree:9.8'
+}
+
+legacyForge {
+    addModdingDependenciesTo(sourceSets.cmiDev)
+
+    mods {
+        cmiDevelopment {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.cmiDev
+        }
+    }
+
+    runs {
+        client {
+            client()
+            sourceSet = sourceSets.cmiDev
+            loadedMods = [legacyForge.mods.cmiDevelopment]
+            gameDirectory = runDir.asFile
+            programArguments.addAll('--mixin.config', 'human_factors_engineering.cmi.mixins.json')
+            jvmArgument '-Xmx8G'
+            systemProperty 'forge.enableGameTest', 'false'
+            // Steam 'n' Rails reads this property as a URI on Windows.
+            systemProperty 'log4j2.configurationFile',
+                    layout.buildDirectory.file('moddev/clientLog4j2.xml').get().asFile.toURI().toASCIIString()
+        }
+    }
+}
+
+// The original binary deltas apply to SRG bytecode. Apply them first and remap
+// the resulting complete classes so Hotai can load them in the named dev client.
+def srgPatchedClasses = layout.buildDirectory.file('cmi/hotai-srg.jar')
+def namedPatchedClasses = layout.buildDirectory.file('cmi/hotai-named.jar')
+
+def applyCmiHotaiPatches = tasks.register('applyCmiHotaiPatches', JavaExec) {
+    classpath = sourceSets.cmiTools.runtimeClasspath
+    mainClass = 'dev.goblincoders.build.ApplyHotaiPatches'
+    inputs.file(packArchive)
+    inputs.files(configurations.cmiHotaiTargets)
+    outputs.file(srgPatchedClasses)
+    argumentProviders.add({
+        [packArchive.asFile.absolutePath, srgPatchedClasses.get().asFile.absolutePath] +
+                configurations.cmiHotaiTargets.files*.absolutePath
+    } as CommandLineArgumentProvider)
+}
+
+def remapCmiHotaiPatches = tasks.register('remapCmiHotaiPatches', JavaExec) {
+    dependsOn applyCmiHotaiPatches, tasks.named('createMinecraftArtifacts')
+    classpath = configurations.installerToolsRuntime
+    mainClass = 'net.neoforged.installertools.ConsoleTool'
+    inputs.file(srgPatchedClasses)
+    inputs.file(obfuscation.srgToNamedMappings)
+    outputs.file(namedPatchedClasses)
+    argumentProviders.add({
+        ['--task', 'SRG_TO_MCP', '--input', srgPatchedClasses.get().asFile.absolutePath,
+         '--mcp', obfuscation.srgToNamedMappings.get().asFile.absolutePath,
+         '--output', namedPatchedClasses.get().asFile.absolutePath]
+    } as CommandLineArgumentProvider)
+}
+
+def devAdjustedJars = layout.buildDirectory.dir('cmi/dev-mods')
+def namedForgeJar = layout.buildDirectory.file('moddev/artifacts/forge-1.20.1-47.4.10.jar')
+def adjustCmiDevMods = tasks.register('adjustCmiDevMods', JavaExec) {
+    classpath = sourceSets.cmiTools.runtimeClasspath
+    mainClass = 'dev.goblincoders.build.AdjustDevMods'
+    dependsOn tasks.named('createMinecraftArtifacts')
+    inputs.file(namedForgeJar)
+    inputs.files(configurations.cmiDevAdjustedMods)
+    outputs.dir(devAdjustedJars)
+    argumentProviders.add({
+        [devAdjustedJars.get().asFile.absolutePath, namedForgeJar.get().asFile.absolutePath] +
+                configurations.cmiDevAdjustedMods.files*.absolutePath
+    } as CommandLineArgumentProvider)
+}
+
+def installCmiDevAdjustedMods = tasks.register('installCmiDevAdjustedMods', Copy) {
+    from(adjustCmiDevMods)
+    include '*.jar'
+    into runDir.dir('mods')
+}
+
+def installCmiHotaiPatches = tasks.register('installCmiHotaiPatches', Sync) {
+    dependsOn remapCmiHotaiPatches, adjustCmiDevMods
+    from(namedPatchedClasses.map { zipTree(it) })
+    from(devAdjustedJars.map { it.dir('classes') })
+    include '**/*.class'
+    into runDir.dir('hotai')
+}
+
+tasks.named('prepareClientRun') {
+    dependsOn tasks.named('cmiDevClasses'), tasks.named('prepareCmiOverrides'), tasks.named('installCmiResourcePacks'),
+            tasks.named('installCmiServiceMods'), installCmiHotaiPatches, installCmiDevAdjustedMods
+}

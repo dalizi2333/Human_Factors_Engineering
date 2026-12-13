@@ -1,0 +1,91 @@
+import java.util.zip.ZipFile
+
+// Put the test classes on the mod path only for Forge's headless GameTest run.
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+def gameTestDir = layout.buildDirectory.dir('gameTest')
+legacyForge {
+    addModdingDependenciesTo(sourceSets.gameTest)
+    mods {
+        hfeGameTests {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            loadedMods = [legacyForge.mods.hfeGameTests]
+            gameDirectory = gameTestDir
+            systemProperty 'forge.enabledGameTestNamespaces', 'human_factors_engineering'
+            systemProperty 'log4j2.configurationFile',
+                    layout.buildDirectory.file('moddev/gameTestServerLog4j2.xml').get().asFile.toURI().toASCIIString()
+        }
+    }
+}
+
+def testStructures = tasks.register('prepareTestStructures', Sync) {
+    from 'src/gameTest/gameteststructures'
+    into gameTestDir.map { it.dir('gameteststructures') }
+}
+
+tasks.named('prepareGameTestServerRun') {
+    dependsOn testStructures
+}
+
+tasks.named('runGameTestServer') {
+    // A loader that exits early or discovers no tests can still return status 0.
+    def log = gameTestDir.map { it.file('logs/latest.log') }
+    doLast {
+        if (!(log.get().asFile.getText('UTF-8') =~ /All [1-9][0-9]* required tests passed/)) {
+            throw new GradleException("Missing GameTest success summary in ${log.get()}")
+        }
+    }
+}
+
+tasks.named('test') {
+    inputs.file('config/human_factors_engineering-common.toml')
+}
+
+tasks.register('testReferenceScripts', Exec) {
+    group = 'verification'
+    dependsOn tasks.named('classes')
+    commandLine 'node', '--test', 'src/test/js/reference-scripts.test.mjs'
+}
+
+def modJar = tasks.named('reobfJar').flatMap { it.archiveFile }
+def referenceZip = tasks.named('referencePack').flatMap { it.archiveFile }
+tasks.register('verifyPackages') {
+    group = 'verification'
+    inputs.files(modJar, referenceZip)
+    def mainFiles = sourceSets.main.output.asFileTree
+    def references = fileTree('.') {
+        include 'config/human_factors_engineering-common.toml', 'kubejs/server_scripts/human_factors_engineering/*.js'
+    }
+    doLast {
+        def checkContents = { archive, sources, extras ->
+            def expected = extras.toSet()
+            sources.visit { if (!it.directory) expected.add(it.relativePath.pathString) }
+            new ZipFile(archive.get().asFile).withCloseable { zip ->
+                def actual = zip.entries().findAll { !it.directory }*.name
+                if (actual.size() != expected.size() || actual.toSet() != expected) {
+                    throw new GradleException("Unexpected ${zip.name} contents. Missing ${expected - actual}, extra ${actual - expected}")
+                }
+            }
+        }
+        checkContents(modJar, mainFiles, ['META-INF/MANIFEST.MF', 'META-INF/LICENSE', 'human_factors_engineering.refmap.json'])
+        checkContents(referenceZip, references, ['LICENSE'])
+    }
+}
+
+tasks.register('ciCheck') {
+    group = 'verification'
+    description = 'Run unit, headless Forge, reference script and distribution checks without CMI.'
+    dependsOn 'check', 'runGameTestServer', 'testReferenceScripts', 'verifyPackages'
+}

@@ -1,0 +1,5 @@
+{
+  "message.human_factors_engineering.unsupported_footing": "垫脚石只能是无方块实体的单格方块",
+  "message.human_factors_engineering.missing_footing": "需要副手准备垫脚石",
+  "message.human_factors_engineering.adventure_footing": "冒险模式下副手方块无法放在这里"
+}

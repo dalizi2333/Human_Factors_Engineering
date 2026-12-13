@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_17",
+  "package": "dev.goblincoders.humanfactors.cmi.mixin",
+  "client": ["LargeWindGeneratorBoundsMixin", "FleroviumFrustumMixin"]
+}
