@@ -49,7 +49,19 @@ tasks.named('runGameTestServer') {
     }
 }
 
-tasks.named('test') {
+// Remapping changes Forge class bytes but can leave the universal JAR's signatures behind.
+// Give plain JUnit a private copy of the generated dev JAR, leaving downloaded artifacts intact.
+def devForge = tasks.named('createMinecraftArtifacts').flatMap { it.compiledArtifact }
+def junitForge = tasks.register('prepareJUnitForge', Zip) {
+    archiveFileName = 'forge-junit.jar'
+    destinationDirectory = layout.buildDirectory.dir('test-runtime')
+    from(devForge.map { zipTree(it) }) {
+        exclude 'META-INF/FORGE.SF', 'META-INF/FORGE.RSA'
+    }
+}
+
+tasks.named('test', Test) {
+    classpath = (classpath - files(devForge)) + files(junitForge)
     inputs.file('config/human_factors_engineering-common.toml')
 }
 
