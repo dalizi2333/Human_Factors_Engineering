@@ -33,7 +33,7 @@ jobs:
         run: |
           # Use Gradle's public distribution host on the runner. Keep the pinned version and SHA-256.
           sed -i -E 's|^distributionUrl=.*/(gradle-[^/]+-bin.zip)$|distributionUrl=https://services.gradle.org/distributions/\1|' gradle/wrapper/gradle-wrapper.properties
-          bash ./gradlew --no-daemon --stacktrace ciCheck
+          bash ./gradlew --no-daemon --stacktrace --continue ciCheck
       - name: Show failed GameTests
         if: failure()
         run: |

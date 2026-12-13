@@ -49,7 +49,10 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
-    testLogging { events 'failed', 'skipped' }
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
 }
 
 legacyForge {
