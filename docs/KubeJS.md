@@ -135,7 +135,17 @@ MachineInteractionEvents.configure(event => {
 
 主手空手右键已成型的结构时，部件自己的交互优先。输入总线、输出仓等照常打开自己的菜单。只有部件返回 `PASS`、未请求菜单、没有自己的菜单提供者，且能唯一确定已加载的控制器时，玩家才会走到控制器的操作面。GT 定义中的任意匹配位置和空气不参与。多个控制器共用一个方块时不跳转。
 
-给已有机器配置时，将下面的规则放在服务端脚本中，修改后执行 `/reload`。
+只让电力高炉从正前方操作顶面时，给控制器注册一个 `front_top` 操作面。直接点击控制器、从线圈或外壳跳转都会使用它。输入输出仓和其他机器保留各自的操作面。
+
+```js
+MachineInteractionEvents.configure(event => {
+    event.setOperationFaces('gtceu:electric_blast_furnace', 'front_top')
+})
+```
+
+这里的 `front_top` 固定站在正前方，视线对准控制器方块顶面中心。写成 `'front', 'up'` 会提供两个候选面，由点击面和距离决定选哪个。
+
+给已有机器配置跳转黑名单时，将下面的规则放在服务端脚本中，修改后执行 `/reload`。
 
 ```js
 MachineInteractionEvents.configure(event => {

@@ -1,7 +1,9 @@
 package dev.goblincoders.humanfactors;
 
 import dev.goblincoders.humanfactors.WorkFaceRules.OperationFace;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,32 @@ class WorkFaceRulesTest {
                 WorkFaceRules.forBlock(id, true).resolve(null, Direction.SOUTH));
         WorkFaceRules.clear();
         assertEquals(top, WorkFaceRules.forBlock(id, true).resolve(null, Direction.SOUTH));
+    }
+
+    @Test
+    void blastFurnaceFrontTopIsControllerSpecificAndRotatesWithTheMachine() {
+        var furnace = ResourceLocation.parse("gtceu:electric_blast_furnace");
+        var machine = ResourceLocation.parse("gtceu:lv_macerator");
+        var bus = ResourceLocation.parse("gtceu:lv_input_bus");
+        var rules = new WorkFaceRules.Builder();
+        rules.set(furnace.toString(), "front_top");
+        rules.publish();
+
+        var pos = new BlockPos(0, 90, 0);
+        var base = Vec3.atBottomCenterOf(pos);
+        for (Direction front : Direction.Plane.HORIZONTAL) {
+            var faces = WorkFaceRules.forBlock(furnace).resolve(null, front);
+            assertEquals(List.of(new OperationFace(Direction.UP, front)), faces);
+            var target = new MachineTargets.Target(faces.getFirst(), null, false, false, null);
+            // Approaching from the side must still put the player in front of the controller.
+            var origin = base.relative(front.getClockWise(), 3);
+            assertEquals(base.relative(front, 1), MachineTargets.feetForTarget(pos, target, origin));
+            assertEquals(base.add(0, 1, 0), target.aimPoint(pos));
+            assertTrue(WorkFaceRules.forBlock(machine).resolve(null, front).isEmpty());
+            assertEquals(List.of(new OperationFace(Direction.UP)), WorkFaceRules.forBlock(bus, true).resolve(null, front));
+        }
+        new WorkFaceRules.Builder().publish();
+        assertFalse(WorkFaceRules.hasRule(furnace));
     }
 
     @Test
