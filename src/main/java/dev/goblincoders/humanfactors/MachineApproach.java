@@ -61,13 +61,15 @@ public final class MachineApproach {
 
     public static InteractionResult useBlock(BlockState state, Level level, Player user,
                                              InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) return state.use(level, user, hand, hit);
         return withBlockUse(user, hit, null, () -> state.use(level, user, hand, hit));
     }
 
     // A structure can open its menu during RightClickBlock, before vanilla calls BlockState.use.
     public static InteractionResult withBlockUse(Player user, BlockHitResult hit, BooleanSupplier structureValid,
                                                   Supplier<InteractionResult> action) {
-        if (!(user instanceof ServerPlayer player) || player instanceof FakePlayer || !canControl(player)) {
+        if (!(user instanceof ServerPlayer player) || player instanceof FakePlayer || !canControl(player)
+                || !player.getMainHandItem().isEmpty()) {
             return action.get();
         }
         Journey journey = ACTIVE.get(player);

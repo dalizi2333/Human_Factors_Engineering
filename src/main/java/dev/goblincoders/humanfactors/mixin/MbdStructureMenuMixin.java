@@ -23,6 +23,9 @@ abstract class MbdStructureMenuMixin {
             require = 0)
     private static InteractionResult humanFactors$structureMenu(@Coerce Object machine, Player player,
                                                                 PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty()) {
+            return ((MachineApproach.MbdMenu) machine).openUI(player);
+        }
         IMultiController controller = (IMultiController) machine;
         var state = controller.getMultiblockState();
         var pos = event.getPos();

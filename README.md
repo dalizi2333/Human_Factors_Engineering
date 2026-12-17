@@ -4,7 +4,7 @@
 
 把熔炉放在地上，右键炉门，角色会趴下来对准炉口。把熔炉垫高一格，角色就能站着操作。工作台则从上方使用，站在桌角也能顺势低头合成。
 
-人因工程让方块的摆放高度、朝向和周围空间影响操作姿势。右键触发菜单后，角色先移动并转向操作面，到位后打开方块原有的界面。界面打开期间角色保持位置，关掉界面就能继续走动。
+人因工程让方块的摆放高度、朝向和周围空间影响操作姿势。主手空手右键触发菜单后，角色先移动并转向操作面，到位后打开方块原有的界面。界面打开期间角色保持位置，关掉界面就能继续走动。主手持物时保留原交互，副手可拿垫脚石。
 
 ## 为什么不在 Modrinth 发布
 
@@ -56,7 +56,7 @@
 - 再装 **Mekanism** 或 **沉浸工程** 时，可分别为占位块机器或多方块结构定义站位、注视点和交互回调。两套接口独立可用。
 - **AE2** 线缆上的终端按安装面定位。只排除一个终端时，在配置中填写它的部件物品 ID。
 
-当前主要适配目标是 [机械动力：构件与革新（CMI）](https://github.com/Eternal-Snowstorm/Create-Mechanism-and-Innovation/blob/main/readme/zh_cn.md)。本项目不分发 CMI 整合包。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。
+本分支的适配目标是 [ATM9 Expert 0.8.1](https://www.curseforge.com/minecraft/modpacks/all-the-mods-9-expert/files/10233170)，见[联调清单](docs/ATM9E.md)。此前的联调环境为 [机械动力：构件与革新（CMI）](https://github.com/Eternal-Snowstorm/Create-Mechanism-and-Innovation/blob/main/readme/zh_cn.md)。本项目不分发 CMI 整合包。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。
 
 ## 从源码构建
 
