@@ -1,6 +1,6 @@
 # Human Factors Engineering 开发交接
 
-本分支面向 Minecraft 1.21.1、NeoForge 21.1.268、Java 21。仅主手空手右键请求菜单时走位，副手可持垫脚石。目标是让玩家走到合适的位置再打开方块原有的菜单。只装 NeoForge 和本模组时，原版交互、姿势、垫脚石和黑名单都要能用。当前目标是 ATM10 和 GTCEu Modern 8.0.0，见 [联调清单](docs/NeoForge.md)。下文涉及 CMI 和旧版 Forge 的说明仅供 1.20.1 分支参考。
+本分支面向 Minecraft 1.21.1、NeoForge 21.1.268、Java 21。仅主手空手右键请求菜单时走位，副手可持垫脚石。目标是让玩家走到合适的位置再打开方块原有的菜单。只装 NeoForge 和本模组时，原版交互、姿势、垫脚石和黑名单都要能用。当前目标是 ATM10 和 GTCEu Modern 8.0.0 及以上版本，GTM 在两端均为可选依赖，见 [联调清单](docs/NeoForge.md)。下文涉及 CMI 和旧版 Forge 的说明仅供 1.20.1 分支参考。
 
 先按任务阅读 [玩家说明](README.md)、[黑名单配置](docs/Configuration.md)、[KubeJS 接口](docs/KubeJS.md) 或 [CMI 联调](docs/CMI.md)。
 

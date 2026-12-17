@@ -57,7 +57,7 @@
 - 再装 **Mekanism** 或 **沉浸工程** 时，可分别为占位块机器或多方块结构定义站位、注视点和交互回调。两套接口独立可用。
 - **AE2** 线缆上的终端按安装面定位。只排除一个终端时，在配置中填写它的部件物品 ID。
 
-本分支的适配目标是 [ATM10](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10) 和 [GTCEu Modern 8.0.0](https://github.com/GregTechCEu/GregTech-Modern/tree/1.21)。两者分开测试，无需把 GT 装进 ATM10。GT 只针对 8 的 ModularUI 机器菜单，旧版不在支持范围内。详见[联调清单](docs/NeoForge.md)。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。
+本分支的适配目标是 [ATM10](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10) 和 [GTCEu Modern 8.0.0](https://github.com/GregTechCEu/GregTech-Modern/tree/1.21)。GTM 为可选依赖，ATM10 无需额外安装。若安装 GTM，客户端和服务端均要求 8.0.0 或更高版本。详见[联调清单](docs/NeoForge.md)。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。
 
 ## 从源码构建
 
