@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ApproachConfigTest {
     @AfterEach
     void unloadConfig() {
-        ApproachConfig.SPEC.setConfig(null);
+        ApproachConfig.SPEC.acceptConfig(null);
     }
 
     @Test
@@ -26,7 +26,9 @@ class ApproachConfigTest {
         try (var reader = Files.newBufferedReader(Path.of("config/human_factors_engineering-common.toml"))) {
             var example = new TomlParser().parse(reader);
             assertEquals(defaults.valueMap(), example.valueMap());
-            ApproachConfig.SPEC.setConfig(example);
+            // Normalize translated comments after comparing the original values.
+            ApproachConfig.SPEC.correct(example);
+            ApproachConfig.SPEC.acceptConfig(net.neoforged.fml.config.MemoryConfig.of(example));
             assertFalse(ApproachConfig.excludesDoubleChests());
             assertFalse(ApproachConfig.excludesBlock(ResourceLocation.parse("minecraft:chest")));
         }
@@ -40,7 +42,7 @@ class ApproachConfigTest {
         config.set("machineApproach.excludedMultiblocks", List.of("example:frame"));
         config.set("machineApproach.excludedBlockEntities", List.of("example:machine"));
         config.set("machineApproach.excludedTerminals", List.of("ae2:terminal"));
-        ApproachConfig.SPEC.setConfig(config);
+        ApproachConfig.SPEC.acceptConfig(net.neoforged.fml.config.MemoryConfig.of(config));
 
         assertTrue(ApproachConfig.excludesBlock(ResourceLocation.parse("example:steel_pipe")));
         assertFalse(ApproachConfig.excludesBlock(ResourceLocation.parse("example:steel_pipe_cover")));

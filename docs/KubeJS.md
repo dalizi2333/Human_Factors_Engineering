@@ -15,7 +15,7 @@
 
 ## 写第一条规则
 
-示例环境为 Minecraft 1.20.1、Forge、人因工程和 KubeJS 6。按 KubeJS 的要求装好其依赖。单人游戏在游戏实例内操作，联机时把规则放在服务端。
+示例环境为 Minecraft 1.21.1、NeoForge、人因工程和 KubeJS 7。按 KubeJS 的要求装好其依赖。单人游戏在游戏实例内操作，联机时把规则放在服务端。
 
 1. 新建 `kubejs/server_scripts/hfe_example.js`，写入下方代码。
 2. 进入世界，执行 `/reload`。初次安装模组需先重启游戏或服务器。

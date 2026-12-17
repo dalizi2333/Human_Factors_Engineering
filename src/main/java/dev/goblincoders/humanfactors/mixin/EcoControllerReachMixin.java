@@ -33,7 +33,7 @@ abstract class EcoControllerReachMixin {
                                                          CallbackInfoReturnable<InteractionResult> callback) {
         // ECO tests its eight-block menu range before it asks LDLib to open the screen.
         if (player instanceof ServerPlayer serverPlayer && serverPlayer.level() == level
-                && player.distanceToSqr(Vec3.atCenterOf(pos)) > 64 && player.canReach(pos, 0)
+                && player.distanceToSqr(Vec3.atCenterOf(pos)) > 64 && player.canInteractWithBlock(pos, 0)
                 && MachineApproach.deferBlockMenuAt(serverPlayer, pos, () -> useWithoutItem(state, level, pos, player, hit))) {
             callback.setReturnValue(InteractionResult.CONSUME);
         }

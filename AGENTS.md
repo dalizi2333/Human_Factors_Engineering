@@ -1,12 +1,12 @@
 # Human Factors Engineering 开发交接
 
-本体面向 Minecraft 1.20.1、Forge 47.4.10、Java 17。目标是让玩家走到合适的位置再打开方块原有的菜单。只装 Forge 和本模组时，原版交互、姿势、垫脚石和黑名单都要能用。CMI 是当前的兼容性测试环境。
+本分支面向 Minecraft 1.21.1、NeoForge 21.1.268、Java 21。仅主手空手右键请求菜单时走位，副手可持垫脚石。目标是让玩家走到合适的位置再打开方块原有的菜单。只装 NeoForge 和本模组时，原版交互、姿势、垫脚石和黑名单都要能用。当前目标是 ATM10 和 GTCEu Modern 8.0.0，见 [联调清单](docs/NeoForge.md)。下文涉及 CMI 和旧版 Forge 的说明仅供 1.20.1 分支参考。
 
 先按任务阅读 [玩家说明](README.md)、[黑名单配置](docs/Configuration.md)、[KubeJS 接口](docs/KubeJS.md) 或 [CMI 联调](docs/CMI.md)。
 
 ## 从干净环境开始
 
-从项目根目录使用 Gradle Wrapper。下表用 PowerShell，其他平台把 `.\gradlew.bat` 换成 `./gradlew`。可用 JDK 21 启动 Gradle。找不到 Java 17 工具链时，把环境变量 `CMI_JAVA17` 指向本机 JDK 17 根目录。首次解析依赖需要联网。
+从项目根目录使用 Gradle Wrapper。下表用 PowerShell，其他平台把 `.\gradlew.bat` 换成 `./gradlew`。使用 JDK 21。首次解析依赖需要联网。
 
 | 任务 | 命令 | 查看结果 |
 |---|---|---|
@@ -25,13 +25,13 @@
 
 | 问题 | 优先查看 |
 |---|---|
-| 点击不触发、开窗两次、误接管其他操作 | `mixin/` 中的 `BlockUseMixin`、`VanillaMenuMixin`、`ForgeMenuMixin`，再查 `MachineApproach` 的 `withBlockUse` 和 `deferMenu` |
+| 点击不触发、开窗两次、误接管其他操作 | `mixin/` 中的 `BlockUseMixin`、`VanillaMenuMixin`、`GtMachineMenuMixin`，再查 `MachineApproach` 的 `withBlockUse` 和 `deferMenu` |
 | 排除项、规则优先级、脚本重载 | `ApproachConfig`、`HumanFactorsKubeJSPlugin`、`WorkFaceRules` |
 | 操作面、落脚点、视线、砂轮安装方向 | `MachineTargets`，姿势与支撑判定在 `MachineApproach` |
 | 固定位置、移动同步、关窗后卡住 | `MachineApproach`、`ApproachMotion`、`ApproachNetwork`、`client/MachineApproachClient`、`TemporaryFooting` |
 | 主机、代理方块、镜像、回调 | `MekanismBoundingInteraction`、`ImmersiveEngineeringInteraction`、`OperationStation`。两种集成都复用 `MekanismBoundingBlockRule` |
 
-单台模组机器的操作面先看 `kubejs/server_scripts/human_factors_engineering/` 下对应的脚本。跨机器的选位算法和原版默认行为放在本体。切石机、三种铁砧、织布机、讲台和砂轮由 `WorkFaceRules.forBlock` 提供默认值，脚本可覆盖，移除脚本后应恢复。参考包无需重复注册。修改接口时同时核对参考脚本、示例与接口文档。
+单台模组机器的操作面先看 `kubejs/server_scripts/human_factors_engineering/` 下对应的脚本。跨机器的选位算法和原版默认行为放在本体。GT 8 的 TieredIOPartMachine 由 GtIoPartMixin 标记，默认顶面。普通机器和控制器使用原生朝向。切石机、三种铁砧、织布机、讲台和砂轮由 `WorkFaceRules.forBlock` 提供默认值，脚本可覆盖，移除脚本后应恢复。参考包无需重复注册。修改接口时同时核对参考脚本、示例与接口文档。
 
 ## 保持这些行为
 
@@ -44,12 +44,12 @@
 
 ## 自动化测试
 
-[GitHub Actions](.github/workflows/ci.yml) 在推送、拉取请求及手动触发时运行 `ciCheck`。用 JDK 17 和 Node.js 22 可以复现 CI，确保 `javap` 与 `node` 在 PATH 中。无需 npm 安装依赖、图形桌面、CMI 压缩包或玩家存档。工作流只做检查，不发布文件。
+[GitHub Actions](.github/workflows/ci.yml) 在推送、拉取请求及手动触发时运行 `ciCheck`。用 JDK 21 和 Node.js 22 可以复现 CI，确保 `javap` 与 `node` 在 PATH 中。无需 npm 安装依赖、图形桌面、CMI 压缩包或玩家存档。工作流只做检查，不发布文件。
 
 | 单独运行的 Gradle 任务 | 测试范围 | 排查入口 |
 | --- | --- | --- |
-| `test` | 原版默认规则与覆盖、菜单限制、砂轮朝向、顶面九个站位、移动包编解码、黑名单及参考 TOML 与默认值的一致性 | `src/test/java/` 和 `build/reports/tests/test/index.html` |
-| `runGameTestServer` | 在 Forge 测试世界放置普通箱和陷阱箱，验证四向双箱、单箱、失效复核、排除开关与通配规则优先级 | `src/gameTest/` 和 `build/gameTest/logs/latest.log` |
+| `test` | GT 8 输入输出部件顶面、原版默认规则与覆盖、菜单限制、砂轮朝向、顶面九个站位、移动包编解码、黑名单及参考 TOML 与默认值的一致性 | `src/test/java/` 和 `build/reports/tests/test/index.html` |
+| `runGameTestServer` | 验证 GT 8 开窗测试替身与主手限制，在 NeoForge 测试世界放置普通箱和陷阱箱，验证四向双箱、单箱、失效复核、排除开关与通配规则优先级 | `src/gameTest/` 和 `build/gameTest/logs/latest.log` |
 | `testReferenceScripts` | Node.js 逐个执行参考脚本的注册入口，按编译后的 Java 事件方法核对调用 | `src/test/js/` 和终端中的脚本名 |
 | `verifyPackages` | 构建发布 JAR 和参考 ZIP，逐项核对归档中的文件清单 | `gradle/verification.gradle`、`build/libs/` 和 `build/distributions/` |
 

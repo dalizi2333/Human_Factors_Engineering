@@ -1,23 +1,29 @@
 package dev.goblincoders.humanfactors;
 
-import dev.latvian.mods.kubejs.KubeJSPlugin;
+import dev.latvian.mods.kubejs.plugin.KubeJSPlugin;
 import dev.latvian.mods.kubejs.event.EventGroup;
 import dev.latvian.mods.kubejs.event.EventHandler;
-import dev.latvian.mods.kubejs.event.EventJS;
+import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventGroupRegistry;
+import dev.latvian.mods.kubejs.script.ScriptManager;
 import dev.latvian.mods.kubejs.script.ScriptType;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.fml.ModList;
 
 import java.util.function.Consumer;
 
-public final class HumanFactorsKubeJSPlugin extends KubeJSPlugin {
+public final class HumanFactorsKubeJSPlugin implements KubeJSPlugin {
     private static final EventGroup EVENTS = EventGroup.of("MachineInteractionEvents");
-    private static final EventHandler CONFIGURE = EVENTS.server("configure", () -> WorkFacesEvent.class);
+    private static final EventHandler CONFIGURE = EVENTS.server("configure", () -> WorkFacesEvent.class)
+            .exceptionHandler((event, listener, error) -> {
+                ((WorkFacesEvent) event).failed = true;
+                return error;
+            });
 
     @Override
     public void init() {
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopped);
     }
 
     private void onServerStopped(ServerStoppedEvent event) {
@@ -25,23 +31,21 @@ public final class HumanFactorsKubeJSPlugin extends KubeJSPlugin {
     }
 
     @Override
-    public void registerEvents() {
-        EVENTS.register();
+    public void registerEvents(EventGroupRegistry registry) {
+        registry.register(EVENTS);
     }
 
     @Override
-    public void onServerReload() {
+    public void afterScriptsLoaded(ScriptManager manager) {
+        if (manager.scriptType != ScriptType.SERVER) return;
         WorkFacesEvent event = new WorkFacesEvent();
-        CONFIGURE.post(ScriptType.SERVER, event, (ignored, listener, error) -> {
-            event.failed = true;
-            return error; // Let KubeJS report the script error with its source location.
-        });
+        CONFIGURE.post(ScriptType.SERVER, event);
         if (!event.failed) {
             event.rules.publish();
         }
     }
 
-    public static final class WorkFacesEvent extends EventJS {
+    public static final class WorkFacesEvent implements KubeEvent {
         private final WorkFaceRules.Builder rules = new WorkFaceRules.Builder();
         private boolean failed;
 

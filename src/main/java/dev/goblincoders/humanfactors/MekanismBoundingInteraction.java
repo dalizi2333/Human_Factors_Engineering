@@ -13,14 +13,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 final class MekanismBoundingInteraction {
     static OperationStation match(ServerPlayer player, BlockPos hostPos, BlockHitResult hit) {
         ServerLevel level = player.serverLevel();
         if (!level.hasChunkAt(hostPos)) return null;
         BlockState state = level.getBlockState(hostPos);
-        ResourceLocation id = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         Definition rule = WorkFaceRules.mekanismPosition(id);
         if (rule == null || Attribute.get(state, AttributeHasBounding.class) == null
                 || !belongsTo(level, hit.getBlockPos(), hostPos)) return null;

@@ -1,6 +1,5 @@
 package dev.goblincoders.humanfactors;
 
-import com.electronwill.nightconfig.core.CommentedConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -12,11 +11,18 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayerFactory;
-import net.minecraftforge.fml.config.ConfigTracker;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import java.util.List;
 
 @GameTestHolder(HumanFactorsEngineering.MOD_ID)
@@ -71,18 +77,17 @@ public class ChestGameTests {
         var left = helper.absolutePos(new BlockPos(3, 1, 3));
         var right = placePair(level, left, Blocks.CHEST, Direction.SOUTH);
         // Writing to the watched TOML here can race Forge's asynchronous config reload.
-        var original = ConfigTracker.INSTANCE.fileMap().get(HumanFactorsEngineering.MOD_ID + "-common.toml").getConfigData();
-        var config = CommentedConfig.inMemory();
-        ApproachConfig.SPEC.correct(config);
-        config.set("machineApproach.excludeDoubleChests", true);
+        net.neoforged.neoforge.common.ModConfigSpec.BooleanValue setting =
+                ApproachConfig.SPEC.getValues().get("machineApproach.excludeDoubleChests");
+        boolean original = setting.get();
         try {
-            ApproachConfig.SPEC.setConfig(config);
+            setting.set(true);
             helper.assertTrue(MachineTargets.excluded(level, left), "Left half still managed");
             helper.assertTrue(MachineTargets.excluded(level, right), "Right half still managed");
             level.removeBlock(left, false);
             helper.assertFalse(MachineTargets.excluded(level, right), "Single chest excluded");
         } finally {
-            ApproachConfig.SPEC.setConfig(original);
+            setting.set(original);
         }
         helper.succeed();
     }
@@ -108,6 +113,46 @@ public class ChestGameTests {
             WorkFaceRules.clear();
         }
         helper.assertTrue(find(level, right).aimPoint(right).equals(center), "Missing default after reload");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void onlyEmptyMainHandDefersMenus(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "HFE"), ClientInformation.createDefault());
+        var pos = helper.absolutePos(new BlockPos(3, 1, 3));
+        level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        // A denied menu proves the context was installed without sending packets to an unconnected player.
+        var rules = new WorkFaceRules.Builder();
+        rules.setMenuAccess("minecraft:chest", "minecraft:furnace");
+        try {
+            rules.publish();
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STONE));
+            for (boolean held : List.of(true, false)) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, held ? new ItemStack(Items.STICK) : ItemStack.EMPTY);
+                var factory = new com.gregtechceu.gtceu.api.mui.factory.MachineUIFactory();
+                MachineApproach.withBlockUse(player, hit, null, () -> {
+                    factory.open(player, () -> pos);
+                    return InteractionResult.SUCCESS;
+                });
+                MachineApproach.withBlockUse(player, hit, null, () -> {
+                    factory.open(player, pos);
+                    return InteractionResult.SUCCESS;
+                });
+                helper.assertTrue(factory.opened == (held ? 2 : 0), "GT 8 factory bypassed the hand or menu rules");
+                var result = MachineApproach.withBlockUse(player, hit, null, () -> {
+                    boolean intercepted = MachineApproach.deferMenu(player, pos, () -> {});
+                    helper.assertTrue(intercepted != held, "Wrong interception with held=" + held);
+                    return InteractionResult.PASS;
+                });
+                helper.assertTrue(result == (held ? InteractionResult.PASS : InteractionResult.CONSUME),
+                        "Unexpected interaction result");
+            }
+        } finally {
+            WorkFaceRules.clear();
+        }
         helper.succeed();
     }
 

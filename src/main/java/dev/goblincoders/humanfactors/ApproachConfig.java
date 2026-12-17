@@ -1,20 +1,20 @@
 package dev.goblincoders.humanfactors;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
 final class ApproachConfig {
-    static final ForgeConfigSpec SPEC;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLOCKS;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLOCK_ENTITIES;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> TERMINALS;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> MULTIBLOCKS;
-    private static final ForgeConfigSpec.BooleanValue DOUBLE_CHESTS;
+    static final ModConfigSpec SPEC;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKS;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCK_ENTITIES;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> TERMINALS;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> MULTIBLOCKS;
+    private static final ModConfigSpec.BooleanValue DOUBLE_CHESTS;
 
     static {
-        var builder = new ForgeConfigSpec.Builder();
+        var builder = new ModConfigSpec.Builder();
         builder.push("machineApproach");
         BLOCKS = builder.comment("Block IDs excluded from approach. Use * to match any characters, for example create:*.")
                 .defineListAllowEmpty("excludedBlocks", List.of(

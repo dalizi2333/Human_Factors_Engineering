@@ -1,15 +1,16 @@
 package dev.goblincoders.humanfactors;
 
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.bus.api.IEventBus;
 
 @Mod(HumanFactorsEngineering.MOD_ID)
 public final class HumanFactorsEngineering {
     public static final String MOD_ID = "human_factors_engineering";
 
-    public HumanFactorsEngineering(FMLJavaModLoadingContext context) {
+    public HumanFactorsEngineering(ModContainer context, IEventBus bus) {
         context.registerConfig(ModConfig.Type.COMMON, ApproachConfig.SPEC);
-        ApproachNetwork.register();
+        bus.addListener(ApproachNetwork::register);
     }
 }

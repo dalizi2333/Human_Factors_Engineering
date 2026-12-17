@@ -2,7 +2,8 @@ package dev.goblincoders.humanfactors;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,11 +15,10 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -98,7 +98,7 @@ public final class TemporaryFooting {
         if (candidate == null) {
             return Attempt.SKIPPED;
         }
-        BlockState placed = readStateTag(candidate, item.getTagElement("BlockStateTag"));
+        BlockState placed = item.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).apply(candidate);
         if (!isReversible(placed)) {
             return Attempt.UNSUPPORTED;
         }
@@ -123,13 +123,13 @@ public final class TemporaryFooting {
         // Allow Forge protection listeners to veto the swap before it is published.
         boolean canceled;
         try {
-            canceled = ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP);
+            canceled = EventHooks.onBlockPlace(player, snapshot, Direction.UP);
         } catch (RuntimeException exception) {
             restoreSnapshot(level, snapshot);
             throw exception;
         }
         ItemStack current = player.getOffhandItem();
-        if (canceled || !changed || level.getBlockState(pos) != placed || !ItemStack.isSameItemSameTags(current, item)) {
+        if (canceled || !changed || level.getBlockState(pos) != placed || !ItemStack.isSameItemSameComponents(current, item)) {
             restoreSnapshot(level, snapshot);
             return Attempt.SKIPPED;
         }
@@ -180,25 +180,10 @@ public final class TemporaryFooting {
                 && !state.hasProperty(BlockStateProperties.BED_PART);
     }
 
-    private static BlockState readStateTag(BlockState state, CompoundTag tag) {
-        if (tag != null) {
-            for (Property<?> property : state.getProperties()) {
-                if (tag.contains(property.getName())) {
-                    state = setProperty(state, property, tag.getString(property.getName()));
-                }
-            }
-        }
-        return state;
-    }
-
-    private static <T extends Comparable<T>> BlockState setProperty(BlockState state, Property<T> property, String value) {
-        return property.getValue(value).map(parsed -> state.setValue(property, parsed)).orElse(state);
-    }
-
     private static void restoreSnapshot(ServerLevel level, BlockSnapshot snapshot) {
         level.restoringBlockSnapshots = true;
         try {
-            snapshot.restore(true, false);
+            snapshot.restore(2);
         } finally {
             level.restoringBlockSnapshots = false;
         }
@@ -208,7 +193,7 @@ public final class TemporaryFooting {
         ItemStack offhand = owner.getOffhandItem();
         if (offhand.isEmpty()) {
             owner.setItemInHand(InteractionHand.OFF_HAND, item);
-        } else if (ItemStack.isSameItemSameTags(offhand, item) && offhand.getCount() < offhand.getMaxStackSize()) {
+        } else if (ItemStack.isSameItemSameComponents(offhand, item) && offhand.getCount() < offhand.getMaxStackSize()) {
             offhand.grow(1);
         } else {
             var inventory = owner.getInventory();

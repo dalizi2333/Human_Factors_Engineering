@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import dev.goblincoders.humanfactors.MekanismBoundingBlockRule.Definition;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,9 +34,14 @@ final class WorkFaceRules {
     }
 
     static Rule forBlock(ResourceLocation id) {
+        return forBlock(id, false);
+    }
+
+    static Rule forBlock(ResourceLocation id, boolean gtIoPart) {
         if (id == null) return DEFAULT;
         Rule override = active.faces.get(id);
         if (override != null) return override;
+        if (gtIoPart) return TOP;
         // Script reloads replace only the overrides. Vanilla stations also work without KubeJS.
         if (!"minecraft".equals(id.getNamespace())) return DEFAULT;
         return switch (id.getPath()) {
@@ -224,7 +229,7 @@ final class WorkFaceRules {
                 return;
             }
             // Expand globs on reload so interaction and arrival checks only need a map lookup.
-            for (ResourceLocation id : ForgeRegistries.BLOCKS.getKeys()) {
+            for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
                 if (glob.matcher(id.toString()).matches()) {
                     wildcards.put(id, rule);
                 }

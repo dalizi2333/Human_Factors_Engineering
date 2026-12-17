@@ -1,5 +1,5 @@
 {
-    DataVersion: 3465,
+    DataVersion: 3955,
     size: [7, 4, 7],
     palette: [{Name: "minecraft:air"}],
     blocks: [],

@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Pose;
@@ -20,24 +19,24 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-@Mod.EventBusSubscriber(modid = HumanFactorsEngineering.MOD_ID)
+@EventBusSubscriber(modid = HumanFactorsEngineering.MOD_ID)
 public final class MachineApproach {
     // Half a snow-layer increment, so a nearby discrete surface can support a fractional target.
     private static final double FOOTING_MARGIN = 1.0 / 16;
@@ -59,15 +58,11 @@ public final class MachineApproach {
         }
     }
 
-    public static InteractionResult useBlock(BlockState state, Level level, Player user,
-                                             InteractionHand hand, BlockHitResult hit) {
-        return withBlockUse(user, hit, null, () -> state.use(level, user, hand, hit));
-    }
-
-    // A structure can open its menu during RightClickBlock, before vanilla calls BlockState.use.
     public static InteractionResult withBlockUse(Player user, BlockHitResult hit, BooleanSupplier structureValid,
                                                   Supplier<InteractionResult> action) {
-        if (!(user instanceof ServerPlayer player) || player instanceof FakePlayer || !canControl(player)) {
+        // Vanilla can fall back to useWithoutItem even when the main hand holds an item.
+        if (!(user instanceof ServerPlayer player) || player instanceof FakePlayer || !canControl(player)
+                || !player.getMainHandItem().isEmpty()) {
             return action.get();
         }
         Journey journey = ACTIVE.get(player);
@@ -90,6 +85,9 @@ public final class MachineApproach {
             }
         }
     }
+
+    // Implemented on GT 8's IO base class, including its ME and steam subclasses.
+    public interface GtIoPart {}
 
     public interface TileHolder {
         BlockEntity getHolder();
@@ -133,8 +131,8 @@ public final class MachineApproach {
                 && ImmersiveEngineeringInteraction.excludedMaster(level, pos, hostPos)) return false;
         if (ModList.get().isLoaded("ae2") && MachineTargets.excludedTerminal(level, use.hit)) return false;
         Block hostBlock = level.getBlockState(hostPos).getBlock();
-        var hostId = ForgeRegistries.BLOCKS.getKey(hostBlock);
-        var clickedId = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        var hostId = BuiltInRegistries.BLOCK.getKey(hostBlock);
+        var clickedId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (!WorkFaceRules.allowsMenu(hostId, clickedId)) {
             use.menuHandled = true;
             return true;
@@ -170,7 +168,7 @@ public final class MachineApproach {
             target = MachineTargets.find(level, state, operationHit, origin, player);
             if (target == null) {
                 // A rejected grindstone click must not fall through to the vanilla menu.
-                use.menuHandled = WorkFaceRules.forBlock(ForgeRegistries.BLOCKS.getKey(state.getBlock())).grindstone(state);
+                use.menuHandled = WorkFaceRules.forBlock(BuiltInRegistries.BLOCK.getKey(state.getBlock())).grindstone(state);
                 return use.menuHandled;
             }
             end = MachineTargets.feetForTarget(pos, target, origin);
@@ -256,8 +254,17 @@ public final class MachineApproach {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (!(event.player instanceof ServerPlayer player)) {
+    public static void beforeTick(PlayerTickEvent.Pre event) {
+        tick(event);
+    }
+
+    @SubscribeEvent
+    public static void afterTick(PlayerTickEvent.Post event) {
+        tick(event);
+    }
+
+    private static void tick(PlayerTickEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         Journey journey = ACTIVE.get(player);
@@ -293,7 +300,7 @@ public final class MachineApproach {
             return;
         }
 
-        if (event.phase == TickEvent.Phase.START) {
+        if (event instanceof PlayerTickEvent.Pre) {
             applyPosition(player, journey.motion, ++journey.tick);
         } else if (journey.clientArrived && journey.tick >= journey.motion.duration()) {
             var station = journey.station;
@@ -319,7 +326,7 @@ public final class MachineApproach {
             }
             // A fixed station can be across the machine from the initially reached proxy.
             // The native menu still validates access from the station.
-            if (supported && (station != null || player.canReach(journey.target.operationPos(position), 0))) {
+            if (supported && (station != null || player.canInteractWithBlock(journey.target.operationPos(position), 0))) {
                 try {
                     journey.openMenu.run();
                 } catch (RuntimeException exception) {
@@ -380,7 +387,7 @@ public final class MachineApproach {
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(reach.minX, reach.minY, reach.minZ),
                 BlockPos.containing(reach.maxX, reach.maxY, reach.maxZ))) {
             BlockState state = level.getBlockState(pos);
-            var id = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+            var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
             if (id == null || !id.getPath().contains("cable")) continue;
             var shape = state.getCollisionShape(level, pos, net.minecraft.world.phys.shapes.CollisionContext.of(player));
             if (shape.toAabbs().stream().anyMatch(box -> box.move(pos).intersects(reach))) return true;

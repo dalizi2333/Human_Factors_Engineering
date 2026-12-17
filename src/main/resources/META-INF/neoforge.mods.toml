@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,48)"
+loaderVersion="[4,5)"
 license="MIT"
 
 [[mods]]
@@ -9,15 +9,18 @@ displayName="Human Factors Engineering"
 description='''Machine interaction ergonomics.'''
 
 [[dependencies.human_factors_engineering]]
-modId="forge"
-mandatory=true
-versionRange="[47.4.10,48)"
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.human_factors_engineering]]
 modId="minecraft"
-mandatory=true
-versionRange="[1.20.1]"
+type="required"
+versionRange="[1.21.1]"
 ordering="NONE"
 side="BOTH"
+
+[[mixins]]
+config="human_factors_engineering.mixins.json"

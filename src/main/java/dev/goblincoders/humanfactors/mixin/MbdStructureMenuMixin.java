@@ -6,7 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,6 +23,9 @@ abstract class MbdStructureMenuMixin {
             require = 0)
     private static InteractionResult humanFactors$structureMenu(@Coerce Object machine, Player player,
                                                                 PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty()) {
+            return ((MachineApproach.MbdMenu) machine).openUI(player);
+        }
         IMultiController controller = (IMultiController) machine;
         var state = controller.getMultiblockState();
         var pos = event.getPos();

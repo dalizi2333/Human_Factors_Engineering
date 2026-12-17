@@ -1,10 +1,10 @@
 # 人因工程 · Human Factors Engineering
 
-**Minecraft 1.20.1 · Forge 47.4.10 至 47.x · Java 17**
+**Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21（移植测试中）**
 
 把熔炉放在地上，右键炉门，角色会趴下来对准炉口。把熔炉垫高一格，角色就能站着操作。工作台则从上方使用，站在桌角也能顺势低头合成。
 
-人因工程让方块的摆放高度、朝向和周围空间影响操作姿势。右键触发菜单后，角色先移动并转向操作面，到位后打开方块原有的界面。界面打开期间角色保持位置，关掉界面就能继续走动。
+人因工程让方块的摆放高度、朝向和周围空间影响操作姿势。主手空手右键触发菜单后，角色先移动并转向操作面，到位后打开方块原有的界面。界面打开期间角色保持位置，关掉界面就能继续走动。主手持物时保留方块原有行为，即使该物品不处理右键也不会触发自动站位。副手可以拿垫脚石。
 
 ## 为什么不在 Modrinth 发布
 
@@ -14,7 +14,7 @@
 
 ## 安装
 
-1. 把 `human-factors-engineering-0.1.0.jar` 放进实例的 `mods/`。**只玩原版内容，装好 Forge 和这个 JAR 即可**。不用下载整合包、安装 KubeJS 或复制示例配置。
+1. 把 `human-factors-engineering-1.21.1-0.1.0.jar` 放进实例的 `mods/`。**只玩原版内容，装好 NeoForge 和这个 JAR 即可**。不用下载整合包、安装 KubeJS 或复制示例配置。
 2. 联机时，服务端和每位玩家的客户端都安装同一版本的模组。黑名单和站位规则由服务端决定。
 3. 启动游戏，在空地上试试单箱、工作台和熔炉。第一次启动会生成 `config/human_factors_engineering-common.toml`。
 
@@ -22,7 +22,7 @@
 | --- | --- |
 | 某些方块照常开窗，不移动角色 | [TOML 黑名单教程](docs/Configuration.md) · [中文配置样例](config/human_factors_engineering-common.toml) |
 | 改操作面、站位高度或多方块入口 | [KubeJS 脚本指南](docs/KubeJS.md) · [按模组拆分的脚本](kubejs/server_scripts/human_factors_engineering/) |
-| 在 CMI 中联调 | [CMI 联调教程](docs/CMI.md) |
+| 联调 1.21.1 | [ATM10 与 GTCEu 8](docs/NeoForge.md) |
 | 联机安装、检查握手与多人交互 | [独立服务端复测](docs/Multiplayer.md) |
 | 编译、跑独立服务端或接手开发 | [开发交接与回归检查](AGENTS.md) |
 
@@ -52,11 +52,12 @@
 
 本体处理方块右键过程中请求打开的受支持菜单，包括没有方块实体的工作台。普通物品存取、背包、实体菜单和纯客户端界面不在这个范围内。模组机器使用自定义开窗方式时，可能需要额外适配。
 
-- 装有 **KubeJS 6** 时，可以用 `MachineInteractionEvents.configure` 指定操作面、高度和菜单入口。修改服务端脚本后执行 `/reload`。
+- **GTCEu Modern 8** 的单方块机器和多方块控制器从正面操作，继承 TieredIOPartMachine 的输入输出部件从顶面操作，包括物品总线、流体仓和能源仓。脚本可以覆盖默认操作面。
+- 装有 **KubeJS 7** 时，可以用 `MachineInteractionEvents.configure` 指定操作面、高度和菜单入口。修改服务端脚本后执行 `/reload`。
 - 再装 **Mekanism** 或 **沉浸工程** 时，可分别为占位块机器或多方块结构定义站位、注视点和交互回调。两套接口独立可用。
 - **AE2** 线缆上的终端按安装面定位。只排除一个终端时，在配置中填写它的部件物品 ID。
 
-当前主要适配目标是 [机械动力：构件与革新（CMI）](https://github.com/Eternal-Snowstorm/Create-Mechanism-and-Innovation/blob/main/readme/zh_cn.md)。本项目不分发 CMI 整合包。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。
+本分支的适配目标是 [ATM10](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10) 和 [GTCEu Modern 8.0.0](https://github.com/GregTechCEu/GregTech-Modern/tree/1.21)。两者分开测试，无需把 GT 装进 ATM10。GT 只针对 8 的 ModularUI 机器菜单，旧版不在支持范围内。详见[联调清单](docs/NeoForge.md)。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。
 
 ## 从源码构建
 
@@ -67,7 +68,7 @@
 .\gradlew.bat referencePack
 ```
 
-第一条命令生成 `build/libs/` 下的模组 JAR，第二条生成 `build/distributions/` 下的可选参考包。两项都可以在没有 CMI 压缩包的目录中执行。首次编译会下载 Forge 和兼容代码所需的编译依赖。
+第一条命令生成 `build/libs/` 下的模组 JAR，第二条生成 `build/distributions/` 下的可选参考包。两项都可以在没有 CMI 压缩包的目录中执行。首次编译会下载 NeoForge 和兼容代码所需的编译依赖。
 
 开发时可运行 `.\gradlew.bat ciCheck` 复现 [GitHub Actions](.github/workflows/ci.yml) 的自动检查。测试范围和联机复测步骤见[开发交接](AGENTS.md#自动化测试)。
 

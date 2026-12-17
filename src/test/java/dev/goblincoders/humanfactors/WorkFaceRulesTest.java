@@ -44,6 +44,24 @@ class WorkFaceRulesTest {
     }
 
     @Test
+    void gtIoDefaultsToTopAndScriptsTakePrecedence() {
+        var id = ResourceLocation.parse("gtceu:lv_input_bus");
+        var top = List.of(new OperationFace(Direction.UP));
+        for (Direction front : Direction.Plane.HORIZONTAL) {
+            assertEquals(top, WorkFaceRules.forBlock(id, true).resolve(null, front));
+            // Ordinary machines retain their native facing, even with a similar ID.
+            assertTrue(WorkFaceRules.forBlock(id, false).resolve(null, front).isEmpty());
+        }
+        var scripts = new WorkFaceRules.Builder();
+        scripts.set(id.toString(), "front");
+        scripts.publish();
+        assertEquals(List.of(new OperationFace(Direction.SOUTH)),
+                WorkFaceRules.forBlock(id, true).resolve(null, Direction.SOUTH));
+        WorkFaceRules.clear();
+        assertEquals(top, WorkFaceRules.forBlock(id, true).resolve(null, Direction.SOUTH));
+    }
+
+    @Test
     void onlyPublishedRulesChangeMenuAccess() {
         var host = ResourceLocation.parse("example:machine");
         var port = ResourceLocation.parse("example:input_port");

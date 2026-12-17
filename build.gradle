@@ -1,12 +1,12 @@
 plugins {
-    id 'net.neoforged.moddev.legacyforge' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.141'
     id 'idea'
 }
 
 group = 'dev.goblincoders'
 version = '0.1.0'
-base.archivesName = 'human-factors-engineering'
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base.archivesName = 'human-factors-engineering-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 // NeoForged publishes the same Maven repositories through its Forge CDN.
 repositories.withType(MavenArtifactRepository).configureEach { repository ->
@@ -17,31 +17,25 @@ repositories.withType(MavenArtifactRepository).configureEach { repository ->
 
 repositories {
     exclusiveContent {
-        forRepository {
-            maven { url = 'https://maven.minecraftforge.net' }
-        }
-        filter {
-            includeGroup 'net.minecraftforge'
-            includeGroup 'de.oceanlabs.mcp'
-        }
-    }
-    exclusiveContent {
-        forRepository {
-            maven { url = 'https://www.cursemaven.com' }
-        }
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
         filter { includeGroup 'curse.maven' }
+    }
+    ivy {
+        url = 'https://cdn.modrinth.com/data'
+        patternLayout { artifact '[organisation]/versions/[revision]/[module].[ext]' }
+        metadataSources { artifact() }
+        content { includeGroup 'R2gjKEpa' }
     }
 }
 
-// Compile the adapters against pinned APIs. No optional mod is on main's runtime classpath.
 dependencies {
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    modCompileOnly 'curse.maven:cmi238086-238086:8020595'    // KubeJS
-    modCompileOnly 'curse.maven:cmi416294-416294:6186971'    // Rhino
-    modCompileOnly 'curse.maven:cmi1104057-1104057:9788394'  // Multiblocked 2
-    modCompileOnly 'curse.maven:cmi268560-268560:6552911'    // Mekanism
-    modCompileOnly 'curse.maven:cmi231951-231951:6206989'    // Immersive Engineering
-    modCompileOnly 'curse.maven:cmi223794-223794:9357405'    // AE2
+    // ATM10 8.7, CurseForge file 10130060. Keep all adapters off the standalone runtime.
+    compileOnly 'curse.maven:atm10-238086:9396059' // KubeJS
+    compileOnly 'curse.maven:atm10-416294:8463898' // Rhino
+    compileOnly 'curse.maven:atm10-268560:7904058' // Mekanism
+    compileOnly 'curse.maven:atm10-231951:6733669' // Immersive Engineering
+    compileOnly 'curse.maven:atm10-223794:9676922' // AE2
+    compileOnly 'R2gjKEpa:Multiblocked2-1.21-1.21.1-21.1.3-all:r0fUy9FC@jar' // Optional MBD2
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
@@ -55,8 +49,8 @@ tasks.named('test', Test) {
     }
 }
 
-legacyForge {
-    version = '1.20.1-47.4.10'
+neoForge {
+    version = '21.1.268'
     validateAccessTransformers = true
     addModdingDependenciesTo(sourceSets.test)
 
@@ -69,14 +63,14 @@ legacyForge {
     runs {
         standaloneClient {
             client()
-            loadedMods = [legacyForge.mods.human_factors_engineering]
+            loadedMods = [neoForge.mods.human_factors_engineering]
             gameDirectory = layout.projectDirectory.dir('run/standalone')
             systemProperty 'log4j2.configurationFile',
                     layout.buildDirectory.file('moddev/standaloneClientLog4j2.xml').get().asFile.toURI().toASCIIString()
         }
         standaloneServer {
             server()
-            loadedMods = [legacyForge.mods.human_factors_engineering]
+            loadedMods = [neoForge.mods.human_factors_engineering]
             gameDirectory = layout.projectDirectory.dir('run/standalone-server')
             programArgument 'nogui'
             systemProperty 'log4j2.configurationFile',
@@ -85,27 +79,9 @@ legacyForge {
     }
 }
 
-// Resolve the MCP archive and its merge annotations through Forge Maven.
-def forgeUserdevTools = configurations.detachedConfiguration(
-        dependencies.create('de.oceanlabs.mcp:mcp_config:1.20.1-20230612.114412@zip'),
-        dependencies.create('net.minecraftforge:mergetool:1.1.7:api'),
-        dependencies.create('org.jetbrains:annotations:24.0.1'))
-forgeUserdevTools.transitive = false
-['createMinecraftArtifacts', 'downloadAssets'].each { taskName ->
-    tasks.named(taskName) {
-        addArtifactsToManifest(forgeUserdevTools)
-    }
-}
-
-mixin {
-    add sourceSets.main, 'human_factors_engineering.refmap.json'
-    config 'human_factors_engineering.mixins.json'
-}
-
 tasks.named('jar') {
     from('LICENSE') { into 'META-INF' }
-    manifest.attributes('Implementation-Version': project.version,
-            'MixinConfigs': 'human_factors_engineering.mixins.json')
+    manifest.attributes('Implementation-Version': project.version)
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -114,8 +90,8 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.register('buildStandalone') {
     group = 'build'
-    description = 'Build the reobfuscated Forge mod only, without a CMI installation.'
-    dependsOn tasks.named('reobfJar')
+    description = 'Build the NeoForge mod only, without a modpack.'
+    dependsOn tasks.named('jar')
 }
 
 tasks.register('referencePack', Zip) {
@@ -132,4 +108,3 @@ tasks.register('referencePack', Zip) {
 }
 
 apply from: 'gradle/verification.gradle'
-apply from: 'gradle/cmi.gradle'

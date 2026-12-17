@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
 
@@ -70,9 +70,9 @@ final class MachineTargets {
     static boolean excluded(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         BlockEntity entity = level.getBlockEntity(pos);
-        return ApproachConfig.excludesBlock(ForgeRegistries.BLOCKS.getKey(state.getBlock()))
+        return ApproachConfig.excludesBlock(BuiltInRegistries.BLOCK.getKey(state.getBlock()))
                 || (entity != null && ApproachConfig.excludesBlockEntity(
-                        ForgeRegistries.BLOCK_ENTITY_TYPES.getKey(entity.getType())))
+                        BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType())))
                 || (ApproachConfig.excludesDoubleChests() && state.hasProperty(BlockStateProperties.CHEST_TYPE)
                         && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE);
     }
@@ -83,14 +83,14 @@ final class MachineTargets {
             return Ae2.terminal(entity, hit);
         }
         var block = state.getBlock();
-        var id = ForgeRegistries.BLOCKS.getKey(block);
+        var id = BuiltInRegistries.BLOCK.getKey(block);
         Object host = entity != null ? entity : block;
         if (block instanceof ChestBlock chest) {
             // Use vanilla's pairing and lid checks both at click time and on arrival.
             host = chest.combine(state, level, hit.getBlockPos(), false).apply(CHEST_HOST);
             if (host == null) return null;
         }
-        var rule = WorkFaceRules.forBlock(id);
+        var rule = WorkFaceRules.forBlock(id, entity instanceof MachineApproach.GtIoPart);
         if (rule.clickedFace()) {
             return new Target(hit.getDirection(), host, hit.getDirection() == Direction.UP);
         }
@@ -237,7 +237,7 @@ final class MachineTargets {
             var selected = ((CableBusBlockEntity) entity).selectPartWorld(hit.getLocation());
             if (selected.side != null && (selected.part instanceof AbstractTerminalPart
                     || selected.part instanceof PatternAccessTerminalPart)
-                    && !ApproachConfig.excludesTerminal(ForgeRegistries.ITEMS.getKey(selected.part.getPartItem().asItem()))) {
+                    && !ApproachConfig.excludesTerminal(BuiltInRegistries.ITEM.getKey(selected.part.getPartItem().asItem()))) {
                 return new Target(selected.side, selected.part, false);
             }
             return null;
@@ -252,7 +252,7 @@ final class MachineTargets {
         }
 
         static boolean isChestTop(BlockState state, BlockHitResult hit) {
-            return state.is(AEBlocks.CHEST.block()) && state.getBlock() instanceof IOrientableBlock chest
+            return state.is(AEBlocks.ME_CHEST.block()) && state.getBlock() instanceof IOrientableBlock chest
                     && hit.getDirection() == chest.getOrientation(state).getSide(RelativeSide.TOP);
         }
     }

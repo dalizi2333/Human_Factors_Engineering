@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 // Loaded only when IE is present. Both native formation and ordinary dummy blocks expose a master.
 final class ImmersiveEngineeringInteraction {
@@ -74,7 +74,7 @@ final class ImmersiveEngineeringInteraction {
     static OperationStation match(ServerPlayer player, BlockPos menuPos, BlockHitResult hit) {
         ServerLevel level = player.serverLevel();
         BlockPos pos = hit.getBlockPos();
-        var id = ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock());
+        var id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
         var rule = WorkFaceRules.iePosition(id);
         if (rule == null) return null;
         Assembly assembly = resolve(level, pos);
