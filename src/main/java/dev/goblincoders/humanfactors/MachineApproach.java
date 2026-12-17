@@ -76,6 +76,15 @@ public final class MachineApproach {
         BLOCK_USE.set(current);
         try {
             InteractionResult result = action.get();
+            if (result == InteractionResult.PASS && structureValid == null && !current.menuRequested
+                    && !current.menuHandled && player.containerMenu == player.inventoryMenu
+                    && player.getMainHandItem().isEmpty() && ModList.get().isLoaded("gtceu")) {
+                var route = GtStructure.find(player, hit);
+                if (route != null) {
+                    current.redirect = route;
+                    return deferMenu(player, route.pos(), route::open) ? InteractionResult.CONSUME : result;
+                }
+            }
             return current.menuHandled && !result.consumesAction() ? InteractionResult.CONSUME : result;
         } finally {
             if (previous == null) {
@@ -116,6 +125,7 @@ public final class MachineApproach {
         if (use == null || use.player != player) {
             return false;
         }
+        use.menuRequested = true;
         if (use.menuHandled) {
             return true;
         }
@@ -140,10 +150,10 @@ public final class MachineApproach {
 
         // Scripted parts (e.g. buses) have their own work surface. Plain casing uses the controller.
         BlockHitResult operationHit = use.hit;
-        if (use.structureValid != null && !hostPos.equals(pos) && !WorkFaceRules.hasRule(clickedId)) {
+        if (use.redirect != null || (use.structureValid != null && !hostPos.equals(pos) && !WorkFaceRules.hasRule(clickedId))) {
             pos = hostPos;
             state = level.getBlockState(pos);
-            operationHit = use.hit.withPosition(pos);
+            operationHit = use.redirect == null ? use.hit.withPosition(pos) : use.redirect.hit();
         }
         Vec3 origin = player.position();
         OperationStation station = ModList.get().isLoaded("mekanism")
@@ -191,7 +201,8 @@ public final class MachineApproach {
         ApproachMotion motion = new ApproachMotion(origin, end, player.getYRot(), player.getXRot(),
                 Mth.wrapDegrees(yaw), pitch, proneRise, arrivalPose == Pose.SWIMMING);
         BlockEntity host = level.getBlockEntity(hostPos);
-        BooleanSupplier structureValid = use.structureValid != null ? use.structureValid
+        BooleanSupplier structureValid = use.redirect != null ? use.redirect::valid
+                : use.structureValid != null ? use.structureValid
                 : ModList.get().isLoaded("mekanism") ? Mekanism.structureGuard(host) : () -> true;
         Runnable openIfValid = () -> {
             if (level.hasChunkAt(hostPos) && level.getBlockState(hostPos).is(hostBlock)
@@ -485,6 +496,8 @@ public final class MachineApproach {
         final ServerPlayer player;
         final BlockHitResult hit;
         final BooleanSupplier structureValid;
+        GtStructure.Route redirect;
+        boolean menuRequested;
         boolean menuHandled;
 
         BlockUse(ServerPlayer player, BlockHitResult hit, BooleanSupplier structureValid) {

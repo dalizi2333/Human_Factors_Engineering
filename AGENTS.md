@@ -31,7 +31,7 @@
 | 固定位置、移动同步、关窗后卡住 | `MachineApproach`、`ApproachMotion`、`ApproachNetwork`、`client/MachineApproachClient`、`TemporaryFooting` |
 | 主机、代理方块、镜像、回调 | `MekanismBoundingInteraction`、`ImmersiveEngineeringInteraction`、`OperationStation`。两种集成都复用 `MekanismBoundingBlockRule` |
 
-单台模组机器的操作面先看 `kubejs/server_scripts/human_factors_engineering/` 下对应的脚本。跨机器的选位算法和原版默认行为放在本体。GT 8 的 TieredIOPartMachine 由 GtIoPartMixin 标记，默认顶面。普通机器和控制器使用原生朝向。切石机、三种铁砧、织布机、讲台和砂轮由 `WorkFaceRules.forBlock` 提供默认值，脚本可覆盖，移除脚本后应恢复。参考包无需重复注册。修改接口时同时核对参考脚本、示例与接口文档。
+单台模组机器的操作面先看 `kubejs/server_scripts/human_factors_engineering/` 下对应的脚本。跨机器的选位算法和原版默认行为放在本体。GT 8 的结构跳转查 GtStructure、GtPatternRules 和 GtPatternBuilderMixin。只在原交互 PASS 且没有菜单请求时查询归属。结构黑名单只禁跳转，保留部件菜单。GT 8 的 TieredIOPartMachine 由 GtIoPartMixin 标记，默认顶面。普通机器和控制器使用原生朝向。切石机、三种铁砧、织布机、讲台和砂轮由 `WorkFaceRules.forBlock` 提供默认值，脚本可覆盖，移除脚本后应恢复。参考包无需重复注册。修改接口时同时核对参考脚本、示例与接口文档。
 
 ## 保持这些行为
 

@@ -65,6 +65,10 @@ public final class HumanFactorsKubeJSPlugin implements KubeJSPlugin {
             rules.useClickedFace(blockPattern);
         }
 
+        public void setGtRedirectBlacklist(String controller, String... parts) {
+            rules.setGtRedirectBlacklist(controller, parts);
+        }
+
         public void setMenuAccess(String menuHost, String... allowedClickedBlocks) {
             rules.setMenuAccess(menuHost, allowedClickedBlocks);
         }

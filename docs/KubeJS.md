@@ -131,6 +131,29 @@ MachineInteractionEvents.configure(event => {
 
 [黑名单](Configuration.md) 优先于入口限制和站位规则。被排除时直接交回原模组处理，原菜单仍可能正常打开。不要靠 `setMenuAccess` 实现服务器权限控制。
 
+### GTCEu Modern 8 多方块跳转
+
+主手空手右键已成型的结构时，部件自己的交互优先。输入总线、输出仓等照常打开自己的菜单。只有部件返回 `PASS`、未请求菜单、没有自己的菜单提供者，且能唯一确定已加载的控制器时，玩家才会走到控制器的操作面。GT 定义中的任意匹配位置和空气不参与。多个控制器共用一个方块时不跳转。
+
+给已有机器配置时，将下面的规则放在服务端脚本中，修改后执行 `/reload`。
+
+```js
+MachineInteractionEvents.configure(event => {
+    event.setGtRedirectBlacklist('gtceu:electric_blast_furnace', 'gtceu:*_coil_block')
+})
+```
+
+第一个参数是控制器 ID，后面列出禁止跳转的部件 ID，均支持 `*`。上述例子使高炉线圈不再打开控制器，耐热外壳仍可打开。配置相同控制器时后一次调用覆盖前一次，精确控制器 ID 优先于通配。移除脚本再重载即可恢复。一个控制器需要排除多个部件时请一次列出。
+
+自定义机器也可以在 GT 的 `MultiblockPatternBuilder` 上调用下面的方法。将它放在原有结构定义的 `build()` 之前。启动脚本里的结构修改需要重启。
+
+```js
+builder.hfeRedirectBlacklist('gtceu:*_coil_block', 'example:window')
+return builder.build()
+```
+
+构造器和服务端脚本的排除项同时生效。命中任意一项只阻止跳转，部件自己的 GUI 不受影响。原有 TOML 黑名单仍优先。控制器的 `setMenuAccess` 规则按原始点击方块判断。到达时会再次检查结构、部件、控制器、权限与排除项。
+
 ### 特殊菜单
 
 - **AE2** 的线缆终端按实际点到的部件及安装面定位。给 `ae2:cable_bus` 写普通操作面规则不能覆盖终端定位。只排除特定终端用 `excludedTerminals`，填部件物品 ID。排除整个线缆总线也会跳过挂载的终端。更多例子见 [AE2 脚本](../kubejs/server_scripts/human_factors_engineering/ae2.js)。

@@ -62,6 +62,27 @@ class WorkFaceRulesTest {
     }
 
     @Test
+    void gtRedirectBlacklistIsScopedAndDoesNotChangeNativeAccess() {
+        var furnace = ResourceLocation.parse("gtceu:electric_blast_furnace");
+        var coil = ResourceLocation.parse("gtceu:cupronickel_coil_block");
+        var bus = ResourceLocation.parse("gtceu:lv_input_bus");
+        var rules = new WorkFaceRules.Builder();
+        rules.setGtRedirectBlacklist(furnace.toString(), "gtceu:*_coil_block", bus.toString());
+        assertFalse(WorkFaceRules.blocksGtRedirect(furnace, coil));
+        rules.publish();
+        assertTrue(WorkFaceRules.blocksGtRedirect(furnace, coil));
+        assertTrue(WorkFaceRules.blocksGtRedirect(furnace, bus));
+        assertFalse(WorkFaceRules.blocksGtRedirect(bus, coil));
+        assertFalse(WorkFaceRules.blocksGtRedirect(furnace, ResourceLocation.parse("other:cupronickel_coil_block")));
+        assertTrue(WorkFaceRules.allowsMenu(furnace, coil));
+        assertTrue(WorkFaceRules.allowsMenu(bus, bus));
+        assertThrows(IllegalArgumentException.class, () -> rules.setGtRedirectBlacklist("gtceu:bad", "invalid"));
+        assertTrue(WorkFaceRules.blocksGtRedirect(furnace, coil));
+        new WorkFaceRules.Builder().publish();
+        assertFalse(WorkFaceRules.blocksGtRedirect(furnace, coil));
+    }
+
+    @Test
     void onlyPublishedRulesChangeMenuAccess() {
         var host = ResourceLocation.parse("example:machine");
         var port = ResourceLocation.parse("example:input_port");

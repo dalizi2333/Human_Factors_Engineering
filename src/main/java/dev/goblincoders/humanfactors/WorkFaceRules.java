@@ -21,11 +21,12 @@ final class WorkFaceRules {
     private static final Rule FRONT_TOP = new Rule(Mode.FACES, List.of(Face.parse("front_top")));
     private static final Rule GRINDSTONE = new Rule(Mode.GRINDSTONE,
             List.of(Face.FRONT, Face.parse("up"), Face.parse("back")));
-    private static final Rules EMPTY = new Rules(Map.of(), Map.of(), Map.of(), Map.of());
+    private static final Rules EMPTY = new Rules(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     private static volatile Rules active = EMPTY;
 
     private record Rules(Map<ResourceLocation, Rule> faces, Map<ResourceLocation, List<Pattern>> menuAccess,
-                         Map<ResourceLocation, Definition> mekanismPositions, Map<ResourceLocation, Definition> iePositions) {}
+                         Map<ResourceLocation, Definition> mekanismPositions, Map<ResourceLocation, Definition> iePositions,
+                         Map<ResourceLocation, List<Pattern>> gtRedirectExclusions) {}
 
     private WorkFaceRules() {}
 
@@ -62,6 +63,11 @@ final class WorkFaceRules {
                 .anyMatch(pattern -> pattern.matcher(clicked.toString()).matches()));
     }
 
+    static boolean blocksGtRedirect(ResourceLocation controller, ResourceLocation clicked) {
+        var exclusions = active.gtRedirectExclusions.get(controller);
+        return exclusions != null && exclusions.stream().anyMatch(p -> p.matcher(clicked.toString()).matches());
+    }
+
     static Definition mekanismPosition(ResourceLocation host) {
         return host == null ? null : active.mekanismPositions.get(host);
     }
@@ -70,7 +76,7 @@ final class WorkFaceRules {
         return host == null ? null : active.iePositions.get(host);
     }
 
-    private static Pattern blockPattern(String value) {
+    static Pattern blockPattern(String value) {
         if (value == null || !value.matches("[a-z0-9_.*-]+:[a-z0-9_./*-]+")) {
             throw new IllegalArgumentException("Invalid block ID or wildcard: " + value);
         }
@@ -161,6 +167,14 @@ final class WorkFaceRules {
     }
 
     static final class Builder {
+        private final Map<ResourceLocation, List<Pattern>> exactGtExclusions = new HashMap<>();
+        private final Map<ResourceLocation, List<Pattern>> wildcardGtExclusions = new HashMap<>();
+
+        void setGtRedirectBlacklist(String controller, String... parts) {
+            register(controller, Arrays.stream(parts).map(WorkFaceRules::blockPattern).toList(),
+                    exactGtExclusions, wildcardGtExclusions);
+        }
+
         private final Map<ResourceLocation, Rule> exact = new HashMap<>();
         private final Map<ResourceLocation, Rule> wildcards = new HashMap<>();
         private final Map<ResourceLocation, List<Pattern>> exactMenuAccess = new HashMap<>();
@@ -238,7 +252,8 @@ final class WorkFaceRules {
 
         void publish() {
             active = new Rules(merge(wildcards, exact), merge(wildcardMenuAccess, exactMenuAccess),
-                    merge(wildcardMekanismPositions, exactMekanismPositions), merge(wildcardIE, exactIE));
+                    merge(wildcardMekanismPositions, exactMekanismPositions), merge(wildcardIE, exactIE),
+                    merge(wildcardGtExclusions, exactGtExclusions));
         }
 
         private static <T> Map<ResourceLocation, T> merge(Map<ResourceLocation, T> wildcards,
