@@ -54,7 +54,8 @@
 
 - **GTCEu Modern 8** 的单方块机器和多方块控制器从正面操作，继承 TieredIOPartMachine 的输入输出部件从顶面操作，包括物品总线、流体仓和能源仓。脚本可以覆盖默认操作面。已成型结构中，部件自己的交互优先。空手右键没有菜单的外壳或线圈，会走到控制器再打开它的菜单。可按结构配置[跳转黑名单](docs/KubeJS.md#gtceu-modern-8-多方块跳转)。
 - 装有 **KubeJS 7** 时，可以用 `MachineInteractionEvents.configure` 指定操作面、高度和菜单入口。修改服务端脚本后执行 `/reload`。
-- 再装 **Mekanism** 或 **沉浸工程** 时，可分别为占位块机器或多方块结构定义站位、注视点和交互回调。两套接口独立可用。
+- 可用 [KubeJS 多方块接口](docs/KubeJS.md#多方块的站位与视线) 为 Mekanism、沉浸工程、Immersive Convergence、Railcraft、Forestry 和 Extreme Reactors 定义站位、注视点和交互回调。
+- **Railcraft Reborn** 的炼焦炉和高炉成型后，空手右键任意炉砖请求菜单，玩家都会走到最近的侧面炉口。炼焦炉站着操作，高炉趴在底层炉口前操作。木制蓄水罐就近选择四侧的中央位置。铁罐和钢罐优先选同一座罐上最近的阀门，没有阀门就找最近的液位计，两者都没有时沿用木罐的规则。脚本可为点中的方块覆盖操作面。
 - **AE2** 线缆上的终端按安装面定位。只排除一个终端时，在配置中填写它的部件物品 ID。
 
 本分支的适配目标是 [ATM10](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10) 和 [GTCEu Modern 8.0.0](https://github.com/GregTechCEu/GregTech-Modern/tree/1.21)。GTM 为可选依赖，ATM10 无需额外安装。若安装 GTM，客户端和服务端均要求 8.0.0 或更高版本。详见[联调清单](docs/NeoForge.md)。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。

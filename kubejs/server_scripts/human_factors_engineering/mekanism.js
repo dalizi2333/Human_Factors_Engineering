@@ -232,6 +232,7 @@ MachineInteractionEvents.configure(event => {
             ['mekanismgenerators:fusion_reactor_logic_adapter']],
         [['mekanismgenerators:turbine_casing', 'mekanismgenerators:turbine_valve', 'mekanismgenerators:turbine_vent'],
             ['mekanismgenerators:turbine_valve', 'mekanismgenerators:turbine_vent']],
+        [['mekanism:boiler_casing', 'mekanism:boiler_valve'], ['mekanism:boiler_valve']],
         [['mekanism:induction_casing', 'mekanism:induction_port'], ['mekanism:induction_port']],
         [['mekanism:sps_casing', 'mekanism:sps_port'], ['mekanism:sps_port']]
     ]) {

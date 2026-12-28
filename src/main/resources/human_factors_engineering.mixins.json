@@ -8,6 +8,6 @@
     "GtPatternMixin", "GtPatternBuilderMixin", "LdLib2BlockMenuMixin", "LdLib2ScriptMenuMixin",
     "LdLibBlockMenuMixin", "LdLibScriptHolderMixin", "MbdMachineHolderMixin", "MbdStructureMenuMixin",
     "EcoControllerReachMixin"],
-  "client": ["ClientLookMixin"],
+  "client": ["ClientLookMixin", "ReactorSwingMixin"],
   "injectors": {"defaultRequire": 1}
 }

@@ -31,6 +31,8 @@ class ApproachConfigTest {
             ApproachConfig.SPEC.acceptConfig(net.neoforged.fml.config.MemoryConfig.of(example));
             assertFalse(ApproachConfig.excludesDoubleChests());
             assertFalse(ApproachConfig.excludesBlock(ResourceLocation.parse("minecraft:chest")));
+            assertFalse(ApproachConfig.excludesBlock(ResourceLocation.parse("mekanism:boiler_casing")));
+            assertFalse(ApproachConfig.excludesBlock(ResourceLocation.parse("mekanism:boiler_valve")));
         }
     }
 

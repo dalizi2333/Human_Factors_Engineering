@@ -21,11 +21,12 @@ final class WorkFaceRules {
     private static final Rule FRONT_TOP = new Rule(Mode.FACES, List.of(Face.parse("front_top")));
     private static final Rule GRINDSTONE = new Rule(Mode.GRINDSTONE,
             List.of(Face.FRONT, Face.parse("up"), Face.parse("back")));
-    private static final Rules EMPTY = new Rules(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    private static final Rules EMPTY = new Rules(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     private static volatile Rules active = EMPTY;
 
     private record Rules(Map<ResourceLocation, Rule> faces, Map<ResourceLocation, List<Pattern>> menuAccess,
-                         Map<ResourceLocation, Definition> mekanismPositions, Map<ResourceLocation, Definition> iePositions,
+                         Map<ResourceLocation, Definition> mekanismPositions,
+                         Map<ResourceLocation, Definition> panelPositions, Map<ResourceLocation, Definition> iePositions,
                          Map<ResourceLocation, List<Pattern>> gtRedirectExclusions) {}
 
     private WorkFaceRules() {}
@@ -70,6 +71,10 @@ final class WorkFaceRules {
 
     static Definition mekanismPosition(ResourceLocation host) {
         return host == null ? null : active.mekanismPositions.get(host);
+    }
+
+    static Definition panelPosition(ResourceLocation host) {
+        return host == null ? null : active.panelPositions.get(host);
     }
 
     static Definition iePosition(ResourceLocation host) {
@@ -182,8 +187,14 @@ final class WorkFaceRules {
         private final Map<ResourceLocation, Definition> exactMekanismPositions = new HashMap<>();
         private final Map<ResourceLocation, Definition> wildcardMekanismPositions = new HashMap<>();
 
+        private final Map<ResourceLocation, Definition> exactPanels = new HashMap<>();
+        private final Map<ResourceLocation, Definition> wildcardPanels = new HashMap<>();
         private final Map<ResourceLocation, Definition> exactIE = new HashMap<>();
         private final Map<ResourceLocation, Definition> wildcardIE = new HashMap<>();
+
+        void setPanelPosition(String host, Definition definition) {
+            register(host, definition, exactPanels, wildcardPanels);
+        }
 
         void setIEPosition(String host, Definition definition) {
             register(host, definition, exactIE, wildcardIE);
@@ -252,7 +263,8 @@ final class WorkFaceRules {
 
         void publish() {
             active = new Rules(merge(wildcards, exact), merge(wildcardMenuAccess, exactMenuAccess),
-                    merge(wildcardMekanismPositions, exactMekanismPositions), merge(wildcardIE, exactIE),
+                    merge(wildcardMekanismPositions, exactMekanismPositions),
+                    merge(wildcardPanels, exactPanels), merge(wildcardIE, exactIE),
                     merge(wildcardGtExclusions, exactGtExclusions));
         }
 

@@ -13,13 +13,19 @@
 | 只准从指定端口打开主机菜单 | [`setMenuAccess`](#限制菜单入口) |
 | 点整台机器的任意可开窗部件，都走到同一个控制台 | [Mekanism 占位块和沉浸工程多方块](#多方块的站位与视线) |
 
+## 单独重载交互规则
+
+安装 KubeJS 后，权限等级 2 及以上的玩家或服务端控制台可执行 `/hfe reload`。命令按路径顺序重新读取 `kubejs/server_scripts/human_factors_engineering/` 及子目录里的所有 `.js` 文件，全部成功后一次替换规则。删除脚本会移除对应规则，清空目录会恢复默认规则。目录不存在、读取失败或执行报错时保留上一次的规则，详情见 `logs/latest.log`。
+
+每个文件使用独立的 Rhino 环境，支持普通 JavaScript、`MachineInteractionEvents.configure` 和 `console`。`ServerEvents.tags` 回调会跳过。命令不会刷新配方、标签或 JEI。修改标签、使用其他 KubeJS 全局对象或脚本加载指令时，请执行原版 `/reload`。请把交互规则集中在上述目录，命令检测到其他服务端脚本含有 `MachineInteractionEvents` 时会拒绝替换，以免丢失规则。
+
 ## 写第一条规则
 
 示例环境为 Minecraft 1.21.1、NeoForge、人因工程和 KubeJS 7。按 KubeJS 的要求装好其依赖。单人游戏在游戏实例内操作，联机时把规则放在服务端。
 
-1. 新建 `kubejs/server_scripts/hfe_example.js`，写入下方代码。
-2. 进入世界，执行 `/reload`。初次安装模组需先重启游戏或服务器。
-3. 在空旷平地上放一个熔炉，站在任意一角点它的顶面。玩家会走到炉门正前方，低头看炉顶。点炉门则会对准门的中心。删掉这条规则再 `/reload` 可恢复默认行为。
+1. 新建 `kubejs/server_scripts/human_factors_engineering/hfe_example.js`，写入下方代码。
+2. 进入世界，执行 `/hfe reload`。初次安装模组需先重启游戏或服务器。
+3. 在空旷平地上放一个熔炉，站在任意一角点它的顶面。玩家会走到炉门正前方，低头看炉顶。点炉门则会对准门的中心。删掉这条规则再 `/hfe reload` 可恢复默认行为。
 
 ```js
 MachineInteractionEvents.configure(event => {
@@ -172,14 +178,17 @@ return builder.build()
 
 ## 多方块的站位与视线
 
-在已装人因工程与 KubeJS 的环境中，两套接口各自依赖对应的机器模组，彼此独立。缺少对应模组时，注册方法会输出警告并跳过配置回调。下方示例用 `Platform.isLoaded` 避免该警告。
+在已装人因工程与 KubeJS 的环境中，各接口独立加载。缺少相应模组时会跳过注册，Mek 和沉浸工程接口还会给出警告。下方示例用 `Platform.isLoaded` 避免该警告。
 
 | 方法 | 第一个参数 | 适用场景 |
 | --- | --- | --- |
 | `configureMekanismBoundingBlock(id, rule => { … })` | 菜单主机 ID | 主机带 Mekanism 的 `AttributeHasBounding`，点击的是主机或属于它的占位块。 |
+| `configureForestryMultiblock(id, rule => { … })` | 点击的 Forestry 部件 | 林业成型农场和大型蜂房。 |
+| `configureRailcraftMultiblock(id, rule => { … })` | 点击的 Railcraft 部件 | 已成型的 Railcraft 结构。 |
+| `configureExtremeReactorsMultiblock(id, rule => { … })` | 点击的 Extreme Reactors 部件 | 已成型的 ZeroCore 结构。 |
 | `configureImmersiveEngineeringMultiblock(id, rule => { … })` | 实际点到的成型方块或部件 ID | IE 锤击成型结构，或能通过 `master()` 找到主块的 IE 多格设备。菜单由该部件或同一结构提供。 |
 
-普通单方块、Mek 的动态储罐等使用通用接口即可。专用规则匹配时优先于普通操作面规则。两套接口共用下面的坐标和回调。
+普通单方块、Mek 的动态储罐等使用通用接口即可。专用规则匹配时优先于普通操作面规则。各接口共用下面的站位和回调。
 
 ### 先确定坐标
 
@@ -195,6 +204,43 @@ return builder.build()
 | `moveFromBoundingBlock` | `true` | 关闭后，点 Mek 占位块或 IE 非主块时直接交还原菜单。 |
 
 三个向量都通过 `.right`、`.up`、`.forward` 分量赋值，支持负数和小数，必须是有限数值。两个移动开关在入口检查后生效，关闭的那类点击会跳过本规则的交互回调。
+
+### Railcraft、林业与极限反应堆
+
+这三套接口按点击的部件 ID 注册，支持同命名空间的 `*` 通配，精确 ID 优先。只在成型结构请求菜单时触发。三者使用固定世界轴，`right` 向东、`forward` 向北，`followFacing` 不改变这两个方向。卸载脚本或无法读取结构时沿用普通操作面规则。
+
+- **Railcraft Reborn** 以实际主块为原点。`click.railcraftParts()` 返回同一座结构的部件数组，包含主块。每项的 `id` 为方块 ID，`right`、`up`、`forward` 为相对主块的偏移。`part.property('type')` 返回方块状态的字符串值，属性不存在时返回 `null`。见 [railcraft.js](../kubejs/server_scripts/human_factors_engineering/railcraft.js)。蒸汽炉对准双门中缝，蒸汽涡轮机就近选择侧面仪表，碎石机趴在最近的出料口前。高低压蒸汽锅炉从底层固体或液体燃烧室的外侧炉口中就近选择，趴下操作。旧配置若仍在 `excludedMultiblocks` 中列出 `railcraft:solid_fueled_firebox`、`railcraft:fluid_fueled_firebox`、`railcraft:low_pressure_steam_boiler_tank` 或 `railcraft:high_pressure_steam_boiler_tank`，需移除相应条目才能启用规则。
+- **Forestry** 以点中的部件底面中心为原点。`click.forestryParts()` 返回同一座成型结构的部件数组，字段和 `property(name)` 用法与 Railcraft 相同。[forestry.js](../kubejs/server_scripts/human_factors_engineering/forestry.js) 为大型蜂房优先选最近的滤网，直接点击滤网、湿度调节器或分蜂器时对准该部件。农场优先选最近的控制器。找不到对应部件时，选择最近的侧面中央。走位不会替换原菜单。
+- **Extreme Reactors** 以点击的控制器或部件为原点，`isMainBlock` 为 `true`。`click.structureMin()` 和 `click.structureMax()` 返回 ZeroCore 提供的世界坐标边界（含两端的 BlockPos）。[bigreactors.js](../kubejs/server_scripts/human_factors_engineering/bigreactors.js) 使用点击面法线选位。给 IO 部件注册时也要匹配其自身 ID。客户端挥手仍由本体处理。
+
+在 `onInteract` 中设置 `click.prone = true` 可以强制趴下，`false` 保留原有碰撞判定。下面的例子让玩家趴在碎石机出料口前。实际选口和转向逻辑见参考脚本。
+
+```js
+MachineInteractionEvents.configure(event => {
+    event.configureRailcraftMultiblock('railcraft:crusher', rule => {
+        rule.onInteract(click => {
+            // 仅示范从正北面的出料口操作，其他入口交还原菜单。
+            if (click.clickedFace !== 'north') return click.useNativeMenu()
+            const offset = click.clickedOffset
+            const parts = click.railcraftParts()
+            for (let i = 0; i < parts.length; i++) {
+                let p = parts[i]
+                if (p.right !== offset.right || p.forward !== offset.forward || p.up !== offset.up) continue
+                if (p.property('output') !== 'true') break
+                click.prone = true
+                click.standAt.right = click.lookAt.right = p.right
+                click.standAt.up = p.up
+                click.standAt.forward = p.forward + 0.95
+                click.lookAt.forward = p.forward + 0.5
+                click.lookAt.up = p.up + 0.5
+                return
+            }
+            click.useNativeMenu()
+        })
+    })
+})
+```
+
 
 ### Mekanism 示例
 
@@ -215,6 +261,8 @@ MachineInteractionEvents.configure(event => {
 更多动态选位示例见 [Mek 脚本](../kubejs/server_scripts/human_factors_engineering/mekanism.js)。
 
 ### 沉浸工程示例
+
+沉浸科技（Immersive Technology）使用 Immersive Convergence 多方块接口时，也可以用 `configureImmersiveEngineeringMultiblock`。沉浸工程与 Immersive Convergence 任一加载即可注册。脚本以结构主块的底面中心为原点。高级焦炭炉的主块在底角，炉口中心相对主块向左、向前各一格。固体和液体燃料锅炉燃烧室的炉门则在主块后方两格，参考脚本将落脚点设在炉门外的下半砖上。锅炉储罐将落脚点设在输出口旁的顶层方块内（`standAt.up = 1`），由碰撞检测自动抬升并趴下，视线对准输出口（`lookAt.up = 2`）。蒸馏器沿用红石面板选位，镜像时左右互换。
 
 自动化工程师装配台的斜面中心偏离主块中心 7/16 格。结构镜像时偏移要换边。`mirrored` 标记结构是否镜像，脚本中的固定偏移不会自动翻转。
 

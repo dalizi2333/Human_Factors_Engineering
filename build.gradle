@@ -37,6 +37,7 @@ dependencies {
     compileOnly 'curse.maven:atm10-223794:9676922' // AE2
     compileOnly 'R2gjKEpa:Multiblocked2-1.21-1.21.1-21.1.3-all:r0fUy9FC@jar' // Optional MBD2
 
+    testRuntimeOnly 'curse.maven:atm10-416294:8463898' // Exercise rule reload with Rhino
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }

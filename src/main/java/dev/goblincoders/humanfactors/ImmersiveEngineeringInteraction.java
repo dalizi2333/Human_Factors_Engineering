@@ -4,6 +4,7 @@ import blusunrize.immersiveengineering.api.multiblocks.blocks.logic.IMultiblockB
 import blusunrize.immersiveengineering.api.multiblocks.blocks.util.MultiblockOrientation;
 import blusunrize.immersiveengineering.common.blocks.IEBlockInterfaces.IDirectionalBE;
 import blusunrize.immersiveengineering.common.blocks.IEBlockInterfaces.IGeneralMultiblock;
+import net.neoforged.fml.ModList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -13,9 +14,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-// Loaded only when IE is present. Both native formation and ordinary dummy blocks expose a master.
+// Both IE and Immersive Convergence expose a master and orientation.
 final class ImmersiveEngineeringInteraction {
-    private record Assembly(BlockEntity master, Direction front, boolean mirrored) {}
+    record Assembly(BlockEntity master, Direction front, boolean mirrored) {}
 
     // IE's horizontal facing points into the machine from the operator's side.
     // Keep the native orientation for structure transforms, including mirrored layouts.
@@ -43,25 +44,40 @@ final class ImmersiveEngineeringInteraction {
     private static Assembly resolve(ServerLevel level, BlockPos pos) {
         if (!level.hasChunkAt(pos)) return null;
         BlockEntity part = level.getBlockEntity(pos);
-        if (part instanceof IMultiblockBE<?> formed) {
-            var helper = formed.getHelper();
-            var type = helper.getMultiblock();
-            var orientation = new MultiblockOrientation(part.getBlockState(), type.mirrorable());
-            BlockPos delta = type.masterPosInMB().subtract(helper.getPositionInMB());
-            BlockPos anchor = pos.offset(orientation.getAbsoluteOffset(delta));
-            if (!level.hasChunkAt(anchor)) return null;
-            BlockEntity master = level.getBlockEntity(anchor);
-            if (!(master instanceof IMultiblockBE<?> root) || root.getHelper().getMultiblock() != type
-                    || !root.getHelper().getPositionInMB().equals(type.masterPosInMB())) return null;
-            return new Assembly(master, operatorFront(orientation.front()), orientation.mirrored());
+        if (part == null) return null;
+        if (ModList.get().isLoaded("immersiveengineering")) {
+            Assembly nativeAssembly = Native.resolve(level, pos, part);
+            if (nativeAssembly != null) return nativeAssembly;
         }
-        if (part instanceof IGeneralMultiblock multi && multi.master() instanceof BlockEntity master
-                && master.getLevel() == level && !master.isRemoved()) {
-            Direction front = master instanceof IDirectionalBE directional ? directional.getFacing() : Direction.UP;
-            return new Assembly(master, front.getAxis().isHorizontal()
-                    ? operatorFront(front) : Direction.NORTH, false);
+        return ModList.get().isLoaded("immersiveconvergence") ? ConvergenceInteraction.resolve(level, part) : null;
+    }
+
+    static boolean available() {
+        return ModList.get().isLoaded("immersiveengineering") || ModList.get().isLoaded("immersiveconvergence");
+    }
+
+    private static final class Native {
+        static Assembly resolve(ServerLevel level, BlockPos pos, BlockEntity part) {
+            if (part instanceof IMultiblockBE<?> formed) {
+                var helper = formed.getHelper();
+                var type = helper.getMultiblock();
+                var orientation = new MultiblockOrientation(part.getBlockState(), type.mirrorable());
+                BlockPos delta = type.masterPosInMB().subtract(helper.getPositionInMB());
+                BlockPos anchor = pos.offset(orientation.getAbsoluteOffset(delta));
+                if (!level.hasChunkAt(anchor)) return null;
+                BlockEntity master = level.getBlockEntity(anchor);
+                if (!(master instanceof IMultiblockBE<?> root) || root.getHelper().getMultiblock() != type
+                        || !root.getHelper().getPositionInMB().equals(type.masterPosInMB())) return null;
+                return new Assembly(master, operatorFront(orientation.front()), orientation.mirrored());
+            }
+            if (part instanceof IGeneralMultiblock multi && multi.master() instanceof BlockEntity master
+                    && master.getLevel() == level && !master.isRemoved()) {
+                Direction front = master instanceof IDirectionalBE directional ? directional.getFacing() : Direction.UP;
+                return new Assembly(master, front.getAxis().isHorizontal()
+                        ? operatorFront(front) : Direction.NORTH, false);
+            }
+            return null;
         }
-        return null;
     }
 
     static boolean excludedMaster(ServerLevel level, BlockPos pos, BlockPos menuPos) {

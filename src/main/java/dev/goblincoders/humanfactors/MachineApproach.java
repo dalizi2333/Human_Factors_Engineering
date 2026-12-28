@@ -137,7 +137,7 @@ public final class MachineApproach {
         // Returning false here lets the original menu open, even if JS would deny it.
         if (MachineTargets.excluded(level, pos)
                 || (!hostPos.equals(pos) && MachineTargets.excluded(level, hostPos))) return false;
-        if (ModList.get().isLoaded("immersiveengineering")
+        if (ImmersiveEngineeringInteraction.available()
                 && ImmersiveEngineeringInteraction.excludedMaster(level, pos, hostPos)) return false;
         if (ModList.get().isLoaded("ae2") && MachineTargets.excludedTerminal(level, use.hit)) return false;
         Block hostBlock = level.getBlockState(hostPos).getBlock();
@@ -158,8 +158,17 @@ public final class MachineApproach {
         Vec3 origin = player.position();
         OperationStation station = ModList.get().isLoaded("mekanism")
                 ? MekanismBoundingInteraction.match(player, hostPos, use.hit) : null;
-        if (station == null && ModList.get().isLoaded("immersiveengineering")) {
+        if (station == null && ImmersiveEngineeringInteraction.available()) {
             station = ImmersiveEngineeringInteraction.match(player, hostPos, use.hit);
+        }
+        if (station == null && clickedId != null && clickedId.getNamespace().equals("forestry")) {
+            station = ForestryStructure.match(player, clickedId, hostPos, use.hit);
+        }
+        if (station == null && clickedId != null && clickedId.getNamespace().equals("railcraft")) {
+            station = RailcraftStructure.match(player, clickedId, hostPos, use.hit);
+        }
+        if (station == null && clickedId != null && clickedId.getNamespace().equals("bigreactors")) {
+            station = ExtremeReactorsInteraction.match(player, clickedId, hostPos, use.hit);
         }
         MachineTargets.Target target = null;
         Vec3 end;
@@ -190,8 +199,8 @@ public final class MachineApproach {
         // Detect posture from the nominal floor, preserving the sink in either pose.
         double proneRise = proneRise(player, end.add(0, floorOverlap(end), 0));
 
-        boolean proneTop = target != null && target.proneTop();
-        Pose arrivalPose = proneRise > 0 || proneTop ? Pose.SWIMMING : Pose.STANDING;
+        boolean forceProne = station != null ? station.forceProne() : target != null && target.forceProne();
+        Pose arrivalPose = proneRise > 0 || forceProne ? Pose.SWIMMING : Pose.STANDING;
         float eyeHeight = player.getEyeHeight(arrivalPose);
         Vec3 eyes = end.add(0, proneRise + eyeHeight, 0);
         Vec3 aim = station != null ? station.aimFrom(eyes) : target.aimPoint(pos).subtract(eyes);

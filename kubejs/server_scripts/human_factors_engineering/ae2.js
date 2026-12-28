@@ -1,4 +1,5 @@
 MachineInteractionEvents.configure(event => {
+    event.setOperationFaces('ae2:wireless_access_point', 'up')
     event.setOperationFaces('ae2:cell_workbench', 'up')
 
     // 只限制右键 CPU 本体。终端查看合成状态不受影响。

@@ -36,6 +36,15 @@ final class OperationStation {
         click = new Interaction(rule.pose(), player, id.toString(), host.getBlockPos(), hit, front, mirrored);
     }
 
+    void setBounds(BlockPos min, BlockPos max) { click.setBounds(min, max); }
+
+    void setStructureParts(java.util.Collection<BlockEntity> parts) {
+        click.setStructureParts(parts.stream().sorted(java.util.Comparator.comparing(BlockEntity::getBlockPos))
+                .map(tile -> new RailcraftPart(anchor(), tile)).toArray(RailcraftPart[]::new));
+    }
+
+    boolean forceProne() { return click.prone; }
+
     Action resolve() {
         if (!(click.isMainBlock ? rule.moveFromMainBlock() : rule.moveFromBoundingBlock())) return Action.NATIVE_MENU;
         rule.fire("onInteract", rule.interact(), click);

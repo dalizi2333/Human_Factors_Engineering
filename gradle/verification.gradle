@@ -50,6 +50,7 @@ tasks.named('runGameTestServer') {
 }
 
 tasks.named('test', Test) {
+    inputs.dir('kubejs/server_scripts')
     inputs.file('config/human_factors_engineering-common.toml')
 }
 

@@ -52,8 +52,6 @@ excludedTerminals = []
 # 多方块主机、部件及占位方块的方块 ID。与 excludedBlocks 一并匹配。
 # 点击位置或菜单宿主任一命中即生效，沉浸工程还会检查可识别的主块。
 excludedMultiblocks = [
-    "mekanism:boiler_casing",
-    "mekanism:boiler_valve",
     "mekanism:thermal_evaporation_block",
     "mekanism:thermal_evaporation_valve",
     "mekanism:superheating_element",

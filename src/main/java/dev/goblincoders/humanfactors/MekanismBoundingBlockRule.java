@@ -53,6 +53,18 @@ public final class MekanismBoundingBlockRule extends MekanismOperationPose {
         public final Vector clickedOffset;
         public final Vector hitOffset;
         public final Vector playerOffset;
+        public boolean prone;
+        private BlockPos min, max;
+
+        void setBounds(BlockPos min, BlockPos max) { this.min = min; this.max = max; }
+        public BlockPos structureMin() { return min; }
+        public BlockPos structureMax() { return max; }
+        private RailcraftPart[] structureParts = new RailcraftPart[0];
+
+        void setStructureParts(RailcraftPart[] parts) { structureParts = parts; }
+        public RailcraftPart[] railcraftParts() { return structureParts.clone(); }
+        public RailcraftPart[] forestryParts() { return structureParts.clone(); }
+
         private Action action = Action.APPROACH;
 
         Interaction(Snapshot defaults, ServerPlayer player, String hostId, BlockPos host, BlockHitResult hit,
