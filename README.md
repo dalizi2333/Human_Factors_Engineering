@@ -53,7 +53,8 @@
 本体处理方块右键过程中请求打开的受支持菜单，包括没有方块实体的工作台。普通物品存取、背包、实体菜单和纯客户端界面不在这个范围内。模组机器使用自定义开窗方式时，可能需要额外适配。
 
 - 装有 **KubeJS 6** 时，可以用 `MachineInteractionEvents.configure` 指定操作面、高度和菜单入口。修改服务端脚本后执行 `/reload`。
-- 再装 **Mekanism** 或 **沉浸工程** 时，可分别为占位块机器或多方块结构定义站位、注视点和交互回调。两套接口独立可用。
+- 可用 [KubeJS 多方块接口](docs/KubeJS.md#多方块的站位与视线) 为 Mekanism、沉浸工程、Immersive Convergence、Railcraft、Forestry 和 Extreme Reactors 定义站位、注视点和交互回调。
+- **Railcraft Reborn** 的炼焦炉和高炉成型后，空手右键任意炉砖请求菜单，玩家都会走到最近的侧面炉口。炼焦炉站着操作，高炉趴在底层炉口前操作。木制蓄水罐就近选择四侧的中央位置。铁罐和钢罐优先选同一座罐上最近的阀门，没有阀门就找最近的液位计，两者都没有时沿用木罐的规则。脚本可为点中的方块覆盖操作面。
 - **AE2** 线缆上的终端按安装面定位。只排除一个终端时，在配置中填写它的部件物品 ID。
 
 本分支的适配目标是 [ATM9 Expert 0.8.1](https://www.curseforge.com/minecraft/modpacks/all-the-mods-9-expert/files/10233170)，见[联调清单](docs/ATM9E.md)。此前的联调环境为 [机械动力：构件与革新（CMI）](https://github.com/Eternal-Snowstorm/Create-Mechanism-and-Innovation/blob/main/readme/zh_cn.md)。本项目不分发 CMI 整合包。可选的 `-reference.zip` 包含人因工程的示例脚本、中文配置和许可证，按需选取文件，已有实例请合并配置。不要把参考 ZIP 放进 `mods/`。

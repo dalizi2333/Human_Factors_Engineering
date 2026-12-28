@@ -3,7 +3,10 @@ package dev.goblincoders.humanfactors.client;
 import dev.goblincoders.humanfactors.ApproachMotion;
 import dev.goblincoders.humanfactors.ApproachNetwork;
 import dev.goblincoders.humanfactors.HumanFactorsEngineering;
+import dev.goblincoders.humanfactors.UpperInteraction;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
@@ -107,6 +110,23 @@ public final class MachineApproachClient {
             event.setSwingHand(false);
             event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void forwardUpperUse(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) return;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.gameMode == null || mc.getCameraEntity() != player
+                || !player.getMainHandItem().isEmpty() || player.isSpectator() || player.isUsingItem()
+                || player.isSecondaryUseActive() && !player.getOffhandItem().isEmpty()) return;
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(player.getBlockReach()));
+        var hit = UpperInteraction.find(player.level(), eye, end, mc.hitResult);
+        if (hit == null || !player.canReach(hit.getBlockPos(), 0)) return;
+        var result = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+        event.setSwingHand(result.shouldSwing());
+        event.setCanceled(true);
     }
 
     private static void clear() {

@@ -34,7 +34,6 @@ final class ApproachConfig {
                         "Remove an individual ID when it is ready for a dedicated interaction position.",
                         "Exclusions on clicked blocks and menu hosts override all KubeJS rules.")
                 .defineListAllowEmpty("excludedMultiblocks", List.of(
-                        "mekanism:boiler_casing", "mekanism:boiler_valve",
                         "mekanism:thermal_evaporation_block", "mekanism:thermal_evaporation_valve",
                         "mekanism:superheating_element", "mekanism:pressure_disperser",
                         "mekanism:supercharged_coil", "mekanismgenerators:fission_fuel_assembly",

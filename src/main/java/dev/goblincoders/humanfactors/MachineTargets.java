@@ -51,13 +51,13 @@ final class MachineTargets {
                 public Object acceptNone() { return null; }
             };
 
-    record Target(OperationFace operation, Object host, boolean centeredTop, boolean proneTop, BlockPos surface) {
+    record Target(OperationFace operation, Object host, boolean centeredTop, boolean forceProne, BlockPos surface) {
         Target(Direction face, Object host, boolean centeredTop) { this(new OperationFace(face), host, centeredTop, false, null); }
         Direction face() { return operation.face(); }
         BlockPos operationPos(BlockPos clicked) { return surface == null ? clicked : surface; }
 
         Vec3 aimPoint(BlockPos clicked) {
-            if (proneTop) return Vec3.atCenterOf(clicked);
+            if (forceProne && face() == Direction.UP) return Vec3.atCenterOf(clicked);
             // A lowered desktop moves with the standing height. Front offsets only move the player.
             return Vec3.atCenterOf(operationPos(clicked)).add(lidOffset(host, operation, clicked))
                     .add(Vec3.atLowerCornerOf(face().getNormal()).scale(0.5))
@@ -84,6 +84,17 @@ final class MachineTargets {
         }
         var block = state.getBlock();
         var id = ForgeRegistries.BLOCKS.getKey(block);
+        if (id != null && id.getNamespace().equals("railcraft") && !WorkFaceRules.hasRule(id)) {
+            var path = id.getPath();
+            Target target = switch (path) {
+                case "coke_oven_bricks" -> RailcraftOven.COKE.find(level, block, hit.getBlockPos(), origin);
+                case "blast_furnace_bricks" -> RailcraftOven.BLAST.find(level, block, hit.getBlockPos(), origin);
+                case "water_tank_siding" -> RailcraftTank.find(level, entity, origin);
+                default -> path.contains("_iron_tank_") || path.contains("_steel_tank_")
+                        ? RailcraftTank.find(level, entity, origin) : null;
+            };
+            if (target != null) return target;
+        }
         Object host = entity != null ? entity : block;
         if (block instanceof ChestBlock chest) {
             // Use vanilla's pairing and lid checks both at click time and on arrival.
@@ -219,7 +230,7 @@ final class MachineTargets {
     static Vec3 feetForTarget(BlockPos pos, Target target, Vec3 origin) {
         pos = target.operationPos(pos);
         Vec3 center = Vec3.atBottomCenterOf(pos);
-        if (target.proneTop()) return edgePosition(center, pos.getY(), origin);
+        if (target.forceProne() && target.face() == Direction.UP) return edgePosition(center, pos.getY(), origin);
         return target.centeredTop() ? center : feetForOperation(pos, target.operation(), origin, target.host());
     }
 

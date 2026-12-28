@@ -61,6 +61,7 @@ def junitForge = tasks.register('prepareJUnitForge', Zip) {
 }
 
 tasks.named('test', Test) {
+    inputs.dir('kubejs/server_scripts')
     classpath = (classpath - files(devForge)) + files(junitForge)
     inputs.file('config/human_factors_engineering-common.toml')
 }

@@ -43,6 +43,7 @@ dependencies {
     modCompileOnly 'curse.maven:cmi231951-231951:6206989'    // Immersive Engineering
     modCompileOnly 'curse.maven:cmi223794-223794:9357405'    // AE2
 
+    testRuntimeOnly 'curse.maven:cmi416294-416294:6186971' // Exercise rule reload with Rhino
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
